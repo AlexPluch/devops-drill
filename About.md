@@ -34,6 +34,8 @@ App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, 
   - Interface (2026-12-21) : `app/index.html`, `app/css/app.css`, `app/js/app.js`, `app/js/md.js`. Accueil (série, objectif XP, « Leçon du jour » tous modules, liste des modules avec cartes à revoir / nouvelles et jauge des acquises, export/import, lien vers le site), séance (barre de progression, flashcard avec 3 boutons, QCM avec retour coloré, saisie au clavier avec « Je ne sais pas », lien « Revoir le cours » en cas d'erreur, une carte ratée revient en fin de leçon sans recompter), écran de fin (XP gagnée, % de justes, série). Mobile d'abord, mode sombre automatique, polices système (aucune requête externe).
   - `md.js` : Markdown minimal, HTML **échappé avant** mise en forme, liens http(s) seulement. 17 tests verts au total.
   - Testé dans le navigateur intégré en 375 px, clair et sombre : leçon complète Terminal (XP 52 = 5 × 10 + 2, 83 %, série 1 j, carte ratée revenue en fin), QCM aux leurres du même thème (« OS & Debian »), saisie `  $ pwd ` acceptée. Aucune erreur console. Progression de test effacée ensuite.
+  - PWA (2026-12-21) : `app/manifest.webmanifest` (nom, couleurs, mode plein écran, icônes dont une « maskable »), icônes `>_` générées par `icones.py` (PNG écrit en Python stdlib, simulation par défaut), `app/sw.js` (service worker). Coquille en cache à l'installation et servie depuis le cache ; `cartes.json` servi depuis le cache puis rafraîchi en arrière-plan (nouvelles cartes à l'ouverture suivante). **Nouvelle version de l'app = changer `VERSION` dans `sw.js`**, sinon les téléphones gardent l'ancienne coquille.
+  - Testé dans Chrome headless par le protocole DevTools (le navigateur intégré de l'app Claude bloque les service workers) : SW activé, 12 fichiers en cache, page rechargée **hors ligne** avec ses 918 cartes et une leçon lancée ; `Page.getInstallabilityErrors` vide, manifest sans erreur. Pas encore testé sur un vrai téléphone (il faut HTTPS, donc la publication).
   - Aperçu local : `cd app && python3 -m http.server 8090 --bind 127.0.0.1`.
   - Stockage : `localStorage` (`devops-drill:progression`), validation à la lecture et à l'import (un fichier abîmé ne remplace jamais une bonne progression).
 
@@ -41,7 +43,7 @@ App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, 
 1. ~~Projet~~ ; ~~`extraire.py`~~ ; ~~`app/cartes.json` écrit~~.
 2. ~~Moteur JS : leçons, SM-2, série de jours et XP, sauvegarde `localStorage` + export/import JSON.~~
 3. ~~Interface mobile d'abord : parcours, session (flashcard / QCM / saisie), écran de fin.~~
-4. PWA (manifest + service worker, hors ligne), test sur téléphone.
+4. ~~PWA (manifest + service worker, hors ligne)~~ ; test sur un vrai téléphone après publication (HTTPS requis).
 5. Publication GitHub Pages après simulation et accord.
 
 V2 possible : distracteurs QCM générés par Ollama puis validés, mode examen RNCP chronométré, statistiques, synchro téléphone ↔ PC.
@@ -58,5 +60,7 @@ V2 possible : distracteurs QCM générés par Ollama puis validés, mode examen 
 - Identifiant de carte = empreinte (module + question normalisée) : la progression survit aux réextractions ; changer le texte d'une question la fait repartir de zéro.
 - Une carte ratée revient **une fois** en fin de leçon, sans recompter dans SM-2 ni l'XP (on ne finit pas une leçon sur une erreur ; la note SM-2 reste celle de la première réponse).
 - Polices système plutôt qu'Inter auto-hébergée : l'app doit être légère et marcher hors ligne sans fichier de police.
+- Service worker : coquille en cache avec numéro de version manuel, `cartes.json` en « stale-while-revalidate ». Rejeté : tout en réseau d'abord (l'app attendrait le réseau dans le métro) ; Workbox (dépendance et build pour 40 lignes de code).
+- Icônes dessinées par script (`icones.py`, stdlib) plutôt qu'avec un outil graphique ou Pillow : reproductible, sans dépendance.
 - `app/cartes.json` non versionné (contenu des notes, régénéré).
 - Nom `devops-drill` (« drill » = exercice répété jusqu'au réflexe). Rejetés : `devops-flashcards`, `ops-quotidien`.

@@ -251,6 +251,10 @@ function fin() {
 }
 
 // ---------- Démarrage ----------
+// Service worker : l'app marche ensuite hors ligne. Il n'est actif qu'en HTTPS ou sur localhost.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Service worker non installé :", e));
+}
 try {
   const r = await fetch("cartes.json", { cache: "no-cache" });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
