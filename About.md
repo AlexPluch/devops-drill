@@ -44,7 +44,8 @@ App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, 
 2. ~~Moteur JS : leçons, SM-2, série de jours et XP, sauvegarde `localStorage` + export/import JSON.~~
 3. ~~Interface mobile d'abord : parcours, session (flashcard / QCM / saisie), écran de fin.~~
 4. ~~PWA (manifest + service worker, hors ligne)~~ ; test sur un vrai téléphone après publication (HTTPS requis).
-5. Publication GitHub Pages après simulation et accord.
+5. ~~Publication GitHub Pages~~ (2026-12-21) : **https://alexpluch.github.io/devops-drill/**, dépôt public `AlexPluch/devops-drill` (branche `main` = code, `gh-pages` = app publiée). Vérifié en ligne dans Chrome headless : tous les fichiers en 200, service worker actif (cache `devops-drill-63a7b7442b`), page rechargée hors ligne avec ses 918 cartes, installable sans erreur. Reste : test sur un vrai téléphone (écran d'accueil, mode avion).
+   Mise à jour : `bash deploy.sh` (simulation) puis `bash deploy.sh --apply`.
 
 V2 possible : distracteurs QCM générés par Ollama puis validés, mode examen RNCP chronométré, statistiques, synchro téléphone ↔ PC.
 
