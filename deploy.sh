@@ -9,8 +9,9 @@
 #   1. python3 extraire.py --apply : cartes du coffre, masquées, vers app/cartes.json
 #      (une carte où il reste un motif sensible est écartée, jamais publiée)
 #   2. npm test : le moteur et le rendu doivent passer
-#   3. copie de app/ dans un dossier jetable ; VERSION de sw.js remplacée par une empreinte
-#      du contenu : les téléphones reçoivent la nouvelle version sans y penser
+#   3. copie de app/ dans un dossier jetable (supprimé à la fin) ; VERSION de sw.js remplacée
+#      par une empreinte du contenu (hors date d'extraction) : une nouvelle version n'est livrée
+#      aux téléphones que si quelque chose a vraiment changé
 #   4. scan final de la copie : valeurs de ~/.config/devops-notes-site/sensibles.txt,
 #      ID de compte AWS, clés et jetons. Un seul résultat arrête tout.
 #   5. (--apply) commit de la copie + .nojekyll, push --force sur gh-pages.
@@ -40,12 +41,21 @@ npm test --silent >/dev/null 2>&1 || { echo "ARRÊT : des tests échouent (npm t
 
 echo "== 3. Copie et version du service worker"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/devops-drill-pages.XXXXXX")"
+# Le dossier jetable est supprimé à la sortie du script (réussite, arrêt ou erreur).
+# Garde-fou : on ne supprime que ce que mktemp vient de créer ici.
+nettoyer() { [[ "$TMP" == */devops-drill-pages.?????? && -d "$TMP" ]] && rm -rf -- "$TMP"; }
+trap nettoyer EXIT
 cp -a app/. "$TMP/"
-VERSION="$(cd "$TMP" && find . -type f ! -name sw.js -print0 | sort -z | xargs -0 sha1sum | sha1sum | cut -c1-10)"
+# Empreinte du contenu : tous les fichiers sauf sw.js, et cartes.json sans son champ « genere »
+# (date d'extraction) : sans changement réel, la VERSION reste la même d'une publication à l'autre.
+VERSION="$(cd "$TMP" && {
+  find . -type f ! -name sw.js ! -name cartes.json -print0 | sort -z | xargs -0 sha1sum
+  python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); d.pop("genere",None); print(json.dumps(d,sort_keys=True,ensure_ascii=False))' cartes.json | sha1sum
+} | sha1sum | cut -c1-10)"
 sed -i "s/^const VERSION = \".*\";/const VERSION = \"$VERSION\";/" "$TMP/sw.js"
 grep -q "const VERSION = \"$VERSION\";" "$TMP/sw.js" || { echo "ARRÊT : VERSION non remplacée dans sw.js." >&2; exit 1; }
 touch "$TMP/.nojekyll"
-echo "  VERSION = $VERSION ($(find "$TMP" -type f | wc -l) fichiers, $(du -sh "$TMP" | cut -f1)) dans $TMP"
+echo "  VERSION = $VERSION ($(find "$TMP" -type f | wc -l) fichiers, $(du -sh "$TMP" | cut -f1))"
 
 echo "== 4. Scan final"
 ALERTES=0
@@ -87,5 +97,5 @@ git -C "$TMP" add -A
 git -C "$TMP" -c user.name="$(git config user.name)" -c user.email="$(git config user.email)" \
   commit -q -m "app: build du $(date '+%Y-%m-%d %H:%M') depuis $(git rev-parse --short HEAD)"
 git -C "$TMP" push -q --force "$DEPOT" gh-pages
-echo "Publié. Dossier temporaire laissé en place : $TMP"
+echo "Publié (dossier temporaire supprimé)."
 echo "App : https://alexpluch.github.io/devops-drill/ (1 à 2 minutes de délai)"
