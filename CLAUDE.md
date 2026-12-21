@@ -5,6 +5,7 @@ PWA d'apprentissage DevOps (répétition espacée) à partir des quiz du coffre 
 ## Commandes
 - `python3 -I extraire.py` : simulation de l'extraction des cartes (`--detail` : exemples et rejets)
 - `python3 -I extraire.py --apply` : écrit `app/cartes.json`
+- `cd app && python3 -m http.server 8090 --bind 127.0.0.1` : aperçu sur http://localhost:8090
 - `npm test` (= `node --test tests/*.test.js`) : tests du moteur, sans dépendance
 
 ## Règles

@@ -31,12 +31,16 @@ App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, 
   - QCM : leurres de même nature (commande / phrase), même thème d'abord, puis même module par longueur proche, puis autres modules ; ponctuation finale retirée. Essai sur les vraies cartes : 259 QCM, tous à 4 choix ; bons en Terminal/Git, leurres encore hétérogènes en AWS/CI-CD (réponses-phrases).
   - Saisie : tolère espaces, point final, `$ `, guillemets typographiques ; casse stricte.
   - Série : +1 si dernière leçon hier, inchangée le même jour, perdue après un jour sans leçon. XP : 10 par bonne réponse, 2 par ratée, objectif 50/jour.
+  - Interface (2026-12-21) : `app/index.html`, `app/css/app.css`, `app/js/app.js`, `app/js/md.js`. Accueil (série, objectif XP, « Leçon du jour » tous modules, liste des modules avec cartes à revoir / nouvelles et jauge des acquises, export/import, lien vers le site), séance (barre de progression, flashcard avec 3 boutons, QCM avec retour coloré, saisie au clavier avec « Je ne sais pas », lien « Revoir le cours » en cas d'erreur, une carte ratée revient en fin de leçon sans recompter), écran de fin (XP gagnée, % de justes, série). Mobile d'abord, mode sombre automatique, polices système (aucune requête externe).
+  - `md.js` : Markdown minimal, HTML **échappé avant** mise en forme, liens http(s) seulement. 17 tests verts au total.
+  - Testé dans le navigateur intégré en 375 px, clair et sombre : leçon complète Terminal (XP 52 = 5 × 10 + 2, 83 %, série 1 j, carte ratée revenue en fin), QCM aux leurres du même thème (« OS & Debian »), saisie `  $ pwd ` acceptée. Aucune erreur console. Progression de test effacée ensuite.
+  - Aperçu local : `cd app && python3 -m http.server 8090 --bind 127.0.0.1`.
   - Stockage : `localStorage` (`devops-drill:progression`), validation à la lecture et à l'import (un fichier abîmé ne remplace jamais une bonne progression).
 
 ## Plan V1
 1. ~~Projet~~ ; ~~`extraire.py`~~ ; ~~`app/cartes.json` écrit~~.
 2. ~~Moteur JS : leçons, SM-2, série de jours et XP, sauvegarde `localStorage` + export/import JSON.~~
-3. Interface mobile d'abord : parcours, session (flashcard / QCM / saisie), écran de fin.
+3. ~~Interface mobile d'abord : parcours, session (flashcard / QCM / saisie), écran de fin.~~
 4. PWA (manifest + service worker, hors ligne), test sur téléphone.
 5. Publication GitHub Pages après simulation et accord.
 
@@ -52,5 +56,7 @@ V2 possible : distracteurs QCM générés par Ollama puis validés, mode examen 
 - **Masquage partagé** : `extraire.py` importe `../devops-notes-site/sync.py` (mêmes valeurs perso, mêmes exemples autorisés) au lieu de recopier la logique. Ne pas déplacer un des deux projets sans adapter `SYNC`.
 - Sources : `*/Quizz/*.md` et `*/Récap/Quizz*.md`. Tableaux retenus seulement si l'en-tête a les colonnes exactes « Question » et « Réponse » (les tableaux d'aide-mémoire de `Questions S1` ne sont pas des questions).
 - Identifiant de carte = empreinte (module + question normalisée) : la progression survit aux réextractions ; changer le texte d'une question la fait repartir de zéro.
+- Une carte ratée revient **une fois** en fin de leçon, sans recompter dans SM-2 ni l'XP (on ne finit pas une leçon sur une erreur ; la note SM-2 reste celle de la première réponse).
+- Polices système plutôt qu'Inter auto-hébergée : l'app doit être légère et marcher hors ligne sans fichier de police.
 - `app/cartes.json` non versionné (contenu des notes, régénéré).
 - Nom `devops-drill` (« drill » = exercice répété jusqu'au réflexe). Rejetés : `devops-flashcards`, `ops-quotidien`.
