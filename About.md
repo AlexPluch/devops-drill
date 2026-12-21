@@ -24,10 +24,18 @@ App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, 
   | 11 AWS | 275 | 65 | 1 |
 
   06 Bases de données et 09 Agile n'ont pas de quiz dans le coffre.
+- **Moteur écrit (2026-12-21)**, `app/js/moteur.js` (sans DOM) et `app/js/stockage.js` ; **13 tests** `node:test` verts (`npm test`, aucune dépendance).
+  - SM-2 : note 1 (« À revoir », faux), 3 (« Hésitant »), 4 (juste en QCM/saisie), 5 (« Je savais ») ; ratée → demain ; sinon 1 jour, 3 jours, puis intervalle × facilité (2,5 au départ, ≥ 1,3). Tout su : 1, 3, 8, 23, 69 jours.
+  - Leçon : 10 cartes au plus, dues d'abord (la plus en retard en tête), puis jusqu'à 6 nouvelles.
+  - Exercice : flashcard à la découverte, ensuite saisie > QCM > flashcard selon ce que la carte permet.
+  - QCM : leurres de même nature (commande / phrase), même thème d'abord, puis même module par longueur proche, puis autres modules ; ponctuation finale retirée. Essai sur les vraies cartes : 259 QCM, tous à 4 choix ; bons en Terminal/Git, leurres encore hétérogènes en AWS/CI-CD (réponses-phrases).
+  - Saisie : tolère espaces, point final, `$ `, guillemets typographiques ; casse stricte.
+  - Série : +1 si dernière leçon hier, inchangée le même jour, perdue après un jour sans leçon. XP : 10 par bonne réponse, 2 par ratée, objectif 50/jour.
+  - Stockage : `localStorage` (`devops-drill:progression`), validation à la lecture et à l'import (un fichier abîmé ne remplace jamais une bonne progression).
 
 ## Plan V1
 1. ~~Projet~~ ; ~~`extraire.py`~~ ; ~~`app/cartes.json` écrit~~.
-2. Moteur JS : leçons de 8 à 10 cartes, SM-2, série de jours et XP, sauvegarde `localStorage` + export/import JSON.
+2. ~~Moteur JS : leçons, SM-2, série de jours et XP, sauvegarde `localStorage` + export/import JSON.~~
 3. Interface mobile d'abord : parcours, session (flashcard / QCM / saisie), écran de fin.
 4. PWA (manifest + service worker, hors ligne), test sur téléphone.
 5. Publication GitHub Pages après simulation et accord.
@@ -37,7 +45,9 @@ V2 possible : distracteurs QCM générés par Ollama puis validés, mode examen 
 ## Décisions
 - **PWA** HTML/CSS/JS sans framework (2026-12-21, V1 recommandée validée par Alexandre). Rejetés : app de bureau GTK (pas sur téléphone), paquet Anki (pas « mon » app, rien à apprendre en la construisant), React/Svelte (outillage lourd).
 - **Exercices sans IA en V1** : flashcard auto-évaluée (toutes les cartes), QCM dont les mauvais choix sont des réponses d'autres cartes du même module (réponse d'une ligne, ≤ 90 caractères), saisie quand la réponse est une seule commande entre backticks. Ollama reporté en V2 (résultat imprévisible, validation à faire).
-- **SM-2** pour la répétition espacée (algorithme d'Anki, simple). 
+- **SM-2** pour la répétition espacée (algorithme d'Anki, simple). 2e intervalle à 3 jours au lieu de 6 (SM-2 d'origine) : la formation est en cours, mieux vaut revoir tôt.
+- 6 nouvelles cartes par leçon au plus (4 donnait une première leçon trop courte).
+- Moteur en modules ES sans DOM, testé par `node --test` : pas de Jest ni de dépendance npm.
 - **Progression dans le navigateur** (`localStorage`) + export JSON ; rejeté : compte en ligne avec base (sécurité, coût, travail).
 - **Masquage partagé** : `extraire.py` importe `../devops-notes-site/sync.py` (mêmes valeurs perso, mêmes exemples autorisés) au lieu de recopier la logique. Ne pas déplacer un des deux projets sans adapter `SYNC`.
 - Sources : `*/Quizz/*.md` et `*/Récap/Quizz*.md`. Tableaux retenus seulement si l'en-tête a les colonnes exactes « Question » et « Réponse » (les tableaux d'aide-mémoire de `Questions S1` ne sont pas des questions).
