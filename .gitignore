@@ -1,0 +1,19 @@
+# Secrets : NE JAMAIS COMMITER
+.env
+.env.*
+*.pem
+*.key
+
+# Python / outils
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Réglages locaux de Claude Code
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Généré par extraire.py depuis le coffre (contenu des notes, non versionné)
+app/cartes.json

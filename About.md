@@ -1,0 +1,46 @@
+---
+status: active
+updated: 2026-12-21
+---
+
+# devops-drill
+
+App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, ses visuels ni sa mascotte) : leçons courtes, répétition espacée, série de jours, XP. Les cartes viennent des quiz et flashcards de mon coffre Obsidian (`Formation La Capsule DevOps/*/Quizz/`). Compagnon du site de notes `devops-notes-site`.
+
+## État (2026-12-21)
+- Projet créé avec `nouveau-projet.sh`, branche `main`, Git local (pas de dépôt distant).
+- `extraire.py` écrit (simulation par défaut, `--apply` écrit `app/cartes.json`, `--detail`). Simulation du 2026-12-21 : **918 cartes** dans 9 modules, 4 doublons écartés, 0 motif sensible.
+
+  | Module | Cartes | QCM possibles | Saisie possible |
+  |---|---|---|---|
+  | 01 Terminal & scripting | 70 | 57 | 21 |
+  | 02 Git | 34 | 17 | 7 |
+  | 03 Python | 23 | 7 | 1 |
+  | 04 Réseau | 24 | 3 | 0 |
+  | 05 Backend | 24 | 20 | 6 |
+  | 07 Docker | 42 | 11 | 3 |
+  | 08 Kubernetes | 51 | 40 | 0 |
+  | 10 CI-CD | 375 | 39 | 1 |
+  | 11 AWS | 275 | 65 | 1 |
+
+  06 Bases de données et 09 Agile n'ont pas de quiz dans le coffre.
+
+## Plan V1
+1. ~~Projet~~ ; ~~`extraire.py`~~ ; ~~`app/cartes.json` écrit~~.
+2. Moteur JS : leçons de 8 à 10 cartes, SM-2, série de jours et XP, sauvegarde `localStorage` + export/import JSON.
+3. Interface mobile d'abord : parcours, session (flashcard / QCM / saisie), écran de fin.
+4. PWA (manifest + service worker, hors ligne), test sur téléphone.
+5. Publication GitHub Pages après simulation et accord.
+
+V2 possible : distracteurs QCM générés par Ollama puis validés, mode examen RNCP chronométré, statistiques, synchro téléphone ↔ PC.
+
+## Décisions
+- **PWA** HTML/CSS/JS sans framework (2026-12-21, V1 recommandée validée par Alexandre). Rejetés : app de bureau GTK (pas sur téléphone), paquet Anki (pas « mon » app, rien à apprendre en la construisant), React/Svelte (outillage lourd).
+- **Exercices sans IA en V1** : flashcard auto-évaluée (toutes les cartes), QCM dont les mauvais choix sont des réponses d'autres cartes du même module (réponse d'une ligne, ≤ 90 caractères), saisie quand la réponse est une seule commande entre backticks. Ollama reporté en V2 (résultat imprévisible, validation à faire).
+- **SM-2** pour la répétition espacée (algorithme d'Anki, simple). 
+- **Progression dans le navigateur** (`localStorage`) + export JSON ; rejeté : compte en ligne avec base (sécurité, coût, travail).
+- **Masquage partagé** : `extraire.py` importe `../devops-notes-site/sync.py` (mêmes valeurs perso, mêmes exemples autorisés) au lieu de recopier la logique. Ne pas déplacer un des deux projets sans adapter `SYNC`.
+- Sources : `*/Quizz/*.md` et `*/Récap/Quizz*.md`. Tableaux retenus seulement si l'en-tête a les colonnes exactes « Question » et « Réponse » (les tableaux d'aide-mémoire de `Questions S1` ne sont pas des questions).
+- Identifiant de carte = empreinte (module + question normalisée) : la progression survit aux réextractions ; changer le texte d'une question la fait repartir de zéro.
+- `app/cartes.json` non versionné (contenu des notes, régénéré).
+- Nom `devops-drill` (« drill » = exercice répété jusqu'au réflexe). Rejetés : `devops-flashcards`, `ops-quotidien`.

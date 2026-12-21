@@ -1,0 +1,17 @@
+# devops-drill
+
+PWA d'apprentissage DevOps (répétition espacée) à partir des quiz du coffre Obsidian. Suivi : `About.md`.
+
+## Commandes
+- `python3 -I extraire.py` : simulation de l'extraction des cartes (`--detail` : exemples et rejets)
+- `python3 -I extraire.py --apply` : écrit `app/cartes.json`
+
+## Règles
+- Tout ce qui est publié est dans `app/` (HTML, CSS, JS sans framework, aucune étape de build).
+- Le masquage vient de `../devops-notes-site/sync.py` : ne pas recopier cette logique ici.
+- L'`id` d'une carte est une empreinte de sa question : ne jamais changer son calcul sans migrer la progression.
+
+## Interdits
+- Jamais de secret dans un fichier (variables d'environnement). Ne pas lire les fichiers `.env*`.
+- Ne pas versionner `app/cartes.json` (contenu des notes).
+- Pas de service tiers (analytics, CDN) sans accord : l'app doit marcher hors ligne.
