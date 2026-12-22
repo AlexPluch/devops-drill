@@ -50,6 +50,7 @@ App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, 
 V2 possible : distracteurs QCM générés par Ollama puis validés, mode examen RNCP chronométré, statistiques, synchro téléphone ↔ PC.
 
 ## Décisions
+- **Vidéos « Pour aller plus loin »** (2026-12-22) : affichées sur l'**écran de fin** d'une leçon de module (pas pour la leçon du jour, qui mélange les modules), depuis `modules[].videos` de `cartes.json`, rempli par `extraire.py` à partir de `../devops-notes-site/liens-videos.txt`. Rejeté : icône ▶ par module sur l'accueil (accueil plus chargé sur téléphone).
 - **PWA** HTML/CSS/JS sans framework (2026-12-21, V1 recommandée validée par Alexandre). Rejetés : app de bureau GTK (pas sur téléphone), paquet Anki (pas « mon » app, rien à apprendre en la construisant), React/Svelte (outillage lourd).
 - **Exercices sans IA en V1** : flashcard auto-évaluée (toutes les cartes), QCM dont les mauvais choix sont des réponses d'autres cartes du même module (réponse d'une ligne, ≤ 90 caractères), saisie quand la réponse est une seule commande entre backticks. Ollama reporté en V2 (résultat imprévisible, validation à faire).
 - **SM-2** pour la répétition espacée (algorithme d'Anki, simple). 2e intervalle à 3 jours au lieu de 6 (SM-2 d'origine) : la formation est en cours, mieux vaut revoir tôt.

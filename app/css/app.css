@@ -138,6 +138,9 @@ a { color: var(--accent); }
 .fin { text-align: center; align-items: center; }
 .fin .gros { font-size: 3rem; line-height: 1; }
 .bilan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.plus-loin h2 { font-size: 1rem; margin: 0; }
+.plus-loin ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 6px; }
+.plus-loin a { color: var(--accent, inherit); }
 
 .verdict .md .discret { display: block; font-size: 0.8rem; margin-bottom: 2px; }
 .mention-ia { font-size: 0.75rem; }

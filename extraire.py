@@ -237,6 +237,10 @@ def main():
         m["cartes"] += 1
         m["qcm"] += "qcm" in c["types"]
         m["saisie"] += "saisie" in c["types"]
+    # vidéos « pour aller plus loin » : titres et liens seulement, depuis ../devops-notes-site/liens-videos.txt
+    videos = sync.charger_liens_videos()
+    for m in modules.values():
+        m["videos"] = [{"titre": t, "url": u} for t, u in videos.get(m["id"], [])]
 
     print(f"Source : {SOURCE}")
     print(f"Masquage : règles de {SYNC}, {len(sensibles)} valeurs personnelles, {masques} remplacements\n")
@@ -248,6 +252,8 @@ def main():
     print("  cartes  qcm  saisie  module")
     for m in sorted(modules.values(), key=lambda m: m["id"]):
         print(f"  {m['cartes']:6} {m['qcm']:4} {m['saisie']:7}  {m['id']}")
+    print(f"\n== Vidéos pour aller plus loin : {sum(len(m['videos']) for m in modules.values())} liens"
+          f" sur {sum(1 for m in modules.values() if m['videos'])} modules (liens-videos.txt du site)")
     print(f"\n== QCM générés par IA locale (qcm_ia.py) : {qcm_ia} ajoutés"
           + (f", {qcm_perimes} périmés (carte modifiée, à refaire)" if qcm_perimes else ""))
     print(f"\n== Rejets : {len(rejets)}")

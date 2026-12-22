@@ -235,6 +235,13 @@ function fin() {
   const gain = progression.xp.total - seance.xpDebut;
   const obj = M.objectifDuJour(progression, j);
   const total = seance.justes + seance.ratees;
+  // vidéos du module de la leçon (pas pour la leçon du jour, qui mélange les modules)
+  const videos = (donnees.modules.find((m) => m.id === seance.module) || {}).videos || [];
+  const plusLoin = videos.length ? `<section class="carte plus-loin">
+      <h2>Pour aller plus loin</h2>
+      <ul>${videos.map((v) => `<li><a href="${echapper(v.url)}" target="_blank" rel="noopener noreferrer">${echapper(v.titre)}</a></li>`).join("")}</ul>
+      <p class="discret">Vidéos YouTube : il faut une connexion.</p>
+    </section>` : "";
   h(`<section class="carte fin">
       <div class="gros" aria-hidden="true">✓</div>
       <h1>Leçon terminée</h1>
@@ -245,6 +252,7 @@ function fin() {
       </div>
       <p class="discret">${obj.atteint ? "Objectif du jour atteint." : `Encore ${obj.objectif - obj.fait} XP pour l'objectif du jour.`}</p>
     </section>
+    ${plusLoin}
     <div class="pousse"></div>
     <button class="bouton principal" id="retour">Retour à l'accueil</button>`);
   seance = null;
