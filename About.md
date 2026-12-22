@@ -7,6 +7,11 @@ updated: 2026-12-21
 
 App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, ses visuels ni sa mascotte) : leçons courtes, répétition espacée, série de jours, XP. Les cartes viennent des quiz et flashcards de mon coffre Obsidian (`Formation La Capsule DevOps/*/Quizz/`). Compagnon du site de notes `devops-notes-site`.
 
+## État (2026-12-22)
+- En ligne : VERSION `386b4d7c9d` (publiée le 2026-12-22), 918 cartes, 5 QCM générés par IA locale et relus, vidéos « Pour aller plus loin » sur l'écran de fin d'une leçon de module (17 liens, lus dans `../devops-notes-site/liens-videos.txt`). 20 tests verts.
+- Tout est commité et poussé (`main` = `origin/main`).
+- Reste : tester sur un vrai téléphone (ajout à l'écran d'accueil, leçon en mode avion) ; V2 Ollama en pause (voir plus bas, commande de reprise).
+
 ## État (2026-12-21)
 - Projet créé avec `nouveau-projet.sh`, branche `main`, Git local (pas de dépôt distant).
 - `extraire.py` écrit (simulation par défaut, `--apply` écrit `app/cartes.json`, `--detail`). Simulation du 2026-12-21 : **918 cartes** dans 9 modules, 4 doublons écartés, 0 motif sensible.
