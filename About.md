@@ -67,3 +67,28 @@ V2 possible : distracteurs QCM générés par Ollama puis validés, mode examen 
 - `deploy.sh` (simulation par défaut) : extraction, `npm test`, copie de `app/` dans un dossier jetable avec VERSION = empreinte, scan final (valeurs de `sensibles.txt`, ID AWS, jetons), puis `--apply` force-push sur `gh-pages`. `main` ne contient que le code, jamais `cartes.json`. Rejeté : VERSION à la main (oubli = téléphones bloqués sur l'ancienne version). Correction du 2026-12-21 : l'empreinte ignore le champ `genere` de `cartes.json` (date d'extraction), sinon chaque publication changeait la VERSION et faisait tout retélécharger aux téléphones sans raison ; le dossier jetable est supprimé à la sortie du script (`trap`, limité au motif `devops-drill-pages.XXXXXX` créé par `mktemp`), avec l'accord d'Alexandre.
 - `app/cartes.json` non versionné (contenu des notes, régénéré).
 - Nom `devops-drill` (« drill » = exercice répété jusqu'au réflexe). Rejetés : `devops-flashcards`, `ops-quotidien`.
+
+## V2 : QCM générés par IA locale (Ollama), en pause (2026-12-22)
+
+- But : convertir en QCM les cartes à réponse moyenne (659 cartes, surtout CI-CD et AWS, seulement en flashcard en V1) et donner de meilleurs leurres aux 219 QCM existants.
+- `qcm_ia.py` (stdlib, simulation par défaut) : Ollama local (`qwen2.5:7b`, sortie JSON imposée par schéma), « bonne » = réponse résumée en ≤ 90 caractères (ou la réponse telle quelle si elle est déjà courte) + 3 leurres. Vérification automatique (3 leurres distincts, ≠ bonne, longueurs ≤ 120). Cache `donnees/qcm-ia.json` (non versionné) avec empreinte question + réponse + modèle + version de consigne ; `--max N`, `--revoir N`, `--oublier ID`, `donnees/rejetes.txt`.
+- `extraire.py` fusionne le cache : champ `qcm` sur la carte, type `qcm` ajouté. Le moteur utilise ces choix ; les leurres « classiques » ne viennent que des réponses courtes. Après un QCM généré, l'app affiche toujours la note complète et « QCM généré par IA locale : la note fait foi ». Ponctuation finale retirée de tous les choix (un point sur la seule bonne réponse la trahissait, vu à l'essai). 20 tests verts.
+- 1er lot (30 cartes, modules 01-02) : 28 QCM gardés, 2 refusés par la vérification (choix en double, bonne réponse trop longue). 45 à 105 s par carte (une carte a « duré » 7 h : le portable s'est mis en veille pendant le lot). Reste : 850 cartes, environ 14 h.
+- **Qualité à l'échantillon (6 QCM relus)** : formes bonnes, mais certains leurres sont **vrais** d'après la note (« Git ne peut pas résoudre tous les conflits », « pour augmenter la sécurité globale ») et un résumé est approximatif (CPU vs GPU). À traiter avant le grand lot.
+
+### Décisions V2
+- `qwen2.5:7b` plutôt que `qwen2.5:3b` : le 3b est 2× plus rapide mais a inventé une bonne réponse fausse sur 5 essais (RDS : « équilibrage de charge, optimisation des requêtes », que la note met justement à la charge de l'utilisateur). Rejeté aussi : `glm-4.7-flash` (19 Go, trop pour la mémoire libre, processeur seul).
+- Génération hors ligne, une fois, dans un cache ; jamais dans l'app (le téléphone et GitHub Pages n'ont pas accès à Ollama).
+- Rejeté : générer des questions entières (risque d'erreurs bien plus grand) ; réservé à une discussion à part.
+
+### Essais de qualité (2026-12-22)
+- **Consigne v2 + contre-vérification** (2e appel à température 0, « chaque leurre est-il clairement faux ? », en cas de doute non) : 6 cartes en 40 min, 5 refusées. Trop lent (4 appels par carte refusée) et invérifiable faute de journal. Lot arrêté.
+- **Consigne v3** (« un enseignant accepterait-il ce choix ? ») + journal `donnees/refus.jsonl`, sur 5 cartes à réponse longue : la vérification attrape un résumé faux (CPU/GPU) mais laisse passer un leurre vrai (HDD/SSD) ; les leurres deviennent caricaturaux (« Git ne comprend pas l'anglais ») ; une bonne réponse incomplète (2 opérateurs sur 4). 3 à 4 min par carte, soit environ 50 h pour 878 cartes.
+- **Décision : QCM courts seulement** (`RESUMER = False`). L'IA ne fait que les leurres des 219 cartes à réponse courte ; la bonne réponse reste celle de la note. Les 659 cartes longues restent en flashcard. Rejeté : tout faire en plusieurs nuits (≈ 50 h, qualité moyenne, relecture lourde) ; modèle plus gros (téléchargement, 2× plus lent) ; en rester à la V1 (leurres des QCM courts améliorables à faible risque).
+- **Test sur 8 QCM courts** (2 essais, contre-vérification) : 7 gardés, 1 refusé. 5 bons (`fetch first`, MFA, `return`, Vercel, EBS), 2 défauts passés à travers la vérification : leurre vrai pour `map()` (« crée un nouveau tableau… »), leurre défendable pour Kubernetes (« API server », qui fait partie du control plane). 262 s par carte en moyenne, soit ≈ 16 h pour 219 cartes (≈ 8 h sans contre-vérification).
+
+### Pause (2026-12-22)
+- **Génération mise en pause par Alexandre** : trop de temps et de ressources machine (≈ 8 h sans vérification, ≈ 16 h avec, processeur seul) pour le gain. Le code reste en place et sert tel quel.
+- État : 5 QCM générés relus et gardés (`return`, `fetch first`, MFA, EBS, Vercel) ; 2 écartés dans `donnees/rejetes.txt` (`map()`, Kubernetes) ; les 28 QCM à résumé du 1er lot ne sont plus utilisés (`RESUMER = False`). Les 214 autres QCM courts gardent les leurres de la V1.
+- Pour reprendre : `systemd-inhibit --what=sleep:idle nice -n 10 python3 qcm_ia.py --apply --sans-verif --max 219` (une nuit, capot ouvert, sur secteur), puis `python3 qcm_ia.py --revoir 219`, écarter les mauvais dans `donnees/rejetes.txt`, et `bash deploy.sh`. Piste : un fichier de relecture plus confortable que `--revoir`.
+- `donnees/` n'est pas versionné : le cache et `rejetes.txt` n'existent que sur le ThinkPad.

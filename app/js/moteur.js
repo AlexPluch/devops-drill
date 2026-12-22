@@ -143,11 +143,20 @@ function melanger(liste, alea) {
 export const sansPointFinal = (r) => r.replace(/\s*[.;]\s*$/, "");
 
 export function fabriquerQcm(carte, cartes, alea = Math.random, nb = 4) {
+  // QCM généré par IA locale (qcm_ia.py) : bonne réponse résumée et leurres faits pour la carte.
+  if (carte.qcm) {
+    // Ponctuation finale retirée partout : un point sur la seule bonne réponse la trahirait.
+    const bonne = sansPointFinal(carte.qcm.bonne);
+    const choix = melanger([bonne, ...carte.qcm.leurres.slice(0, nb - 1).map(sansPointFinal)], alea);
+    return { choix, bonne: choix.indexOf(bonne), ia: true };
+  }
   const nature = estCode(carte.reponse);
   const bonne = sansPointFinal(carte.reponse);
   const norm = (s) => s.toLowerCase().replace(/[`*.\s]+/g, " ").trim();
   const vus = new Set([norm(bonne)]);
-  const possibles = cartes.filter((c) => c.id !== carte.id && c.types.includes("qcm") && estCode(c.reponse) === nature);
+  // Leurres pris dans les réponses courtes des autres cartes (pas dans les résumés IA).
+  const courte = (c) => !c.reponse.includes("\n") && c.reponse.length <= 90;
+  const possibles = cartes.filter((c) => c.id !== carte.id && courte(c) && estCode(c.reponse) === nature);
   const proches = (liste) => melanger(liste, alea)
     .sort((a, b) => Math.abs(a.reponse.length - bonne.length) - Math.abs(b.reponse.length - bonne.length));
   const memeTheme = (c) => c.module === carte.module && carte.theme && c.theme === carte.theme;

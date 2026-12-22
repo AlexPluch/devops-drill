@@ -158,7 +158,7 @@ function flashcard(item) {
 }
 
 function qcm(item) {
-  const { choix, bonne } = M.fabriquerQcm(item.carte, donnees.cartes);
+  const { choix, bonne, ia } = M.fabriquerQcm(item.carte, donnees.cartes);
   h(`${enteteSeance()}${blocCarte(item)}
     <div class="choix">${choix.map((t, i) => `<button class="bouton md" data-i="${i}">${rendreLigne(t)}</button>`).join("")}</div>
     <div id="suite"></div>`);
@@ -169,7 +169,7 @@ function qcm(item) {
       const juste = Number(b.dataset.i) === bonne;
       boutons.forEach((x, i) => { x.disabled = true; if (i === bonne) x.classList.add("bonne"); });
       if (!juste) b.classList.add("mauvaise");
-      verdict(item, juste, false);
+      verdict(item, juste, Boolean(ia), ia);
     };
   });
 }
@@ -200,12 +200,13 @@ function saisie(item) {
   document.getElementById("sais-pas").onclick = () => valider(true);
 }
 
-function verdict(item, juste, montrerReponse) {
+function verdict(item, juste, montrerReponse, ia = false) {
   const lien = `<a href="${echapper(item.carte.cours)}" target="_blank" rel="noopener">Revoir le cours</a>`;
   document.getElementById("suite").outerHTML = `
     <div class="verdict ${juste ? "ok" : "ko"}">
       <strong>${juste ? "Juste !" : "Pas tout à fait."}</strong>
-      ${!juste || montrerReponse ? `<div class="md">${rendre(item.carte.reponse)}</div>` : ""}
+      ${!juste || montrerReponse ? `<div class="md">${ia ? "<span class=\"discret\">Dans ta note :</span>" : ""}${rendre(item.carte.reponse)}</div>` : ""}
+      ${ia ? `<span class="discret mention-ia">QCM généré par IA locale (${echapper(item.carte.qcm.ia)}) : la note fait foi.</span>` : ""}
       ${juste ? "" : `<span class="discret">${lien}</span>`}
     </div>
     <button class="bouton principal" id="continuer">Continuer</button>`;

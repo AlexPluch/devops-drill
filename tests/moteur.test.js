@@ -164,3 +164,33 @@ test("stockage : aller-retour, données abîmées, import refusé", () => {
   assert.match(S.importer(JSON.stringify({ version: 99 })).erreur, /version/);
   assert.deepEqual(S.importer(S.exporter(p)).progression, p);
 });
+
+test("QCM généré par IA : ses propres choix, bonne réponse bien repérée", async () => {
+  const { fabriquerQcm } = await import("../app/js/moteur.js");
+  const carte = { id: "x", module: "11", reponse: "Longue réponse de la note.\nSur deux lignes.", types: ["flashcard", "qcm"],
+    qcm: { bonne: "Résumé fidèle", leurres: ["Faux 1", "Faux 2", "Faux 3"], ia: "qwen2.5:7b" } };
+  const r = fabriquerQcm(carte, [carte], () => 0.3);
+  assert.equal(r.choix.length, 4);
+  assert.equal(r.choix[r.bonne], "Résumé fidèle");
+  assert.equal(r.ia, true);
+  assert.deepEqual([...r.choix].sort(), ["Faux 1", "Faux 2", "Faux 3", "Résumé fidèle"]);
+});
+
+test("QCM classique : les résumés longs convertis par l'IA ne servent pas de leurres", async () => {
+  const { fabriquerQcm } = await import("../app/js/moteur.js");
+  const mk = (id, reponse, extra = {}) => ({ id, module: "11", theme: "t", reponse, types: ["flashcard", "qcm"], ...extra });
+  const cible = mk("a", "Amazon EBS");
+  const longue = mk("b", "Une réponse longue\nsur deux lignes", { qcm: { bonne: "x", leurres: ["y", "z", "w"] } });
+  const autres = [mk("c", "Amazon S3"), mk("d", "Amazon EFS"), mk("e", "RDS")];
+  const r = fabriquerQcm(cible, [cible, longue, ...autres], () => 0.5);
+  assert.ok(!r.choix.some((c) => c.includes("\n")));
+  assert.equal(r.choix.length, 4);
+});
+
+test("QCM généré : aucun choix ne garde son point final", async () => {
+  const { fabriquerQcm } = await import("../app/js/moteur.js");
+  const carte = { id: "x", reponse: "r", types: ["qcm"], qcm: { bonne: "Bonne réponse.", leurres: ["Faux un", "Faux deux.", "Faux trois"] } };
+  const r = fabriquerQcm(carte, [carte], () => 0.1);
+  assert.ok(r.choix.every((c) => !c.endsWith(".")));
+  assert.equal(r.choix[r.bonne], "Bonne réponse");
+});

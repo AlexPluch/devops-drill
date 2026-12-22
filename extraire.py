@@ -42,6 +42,34 @@ def charger_sync():
 
 
 sync = charger_sync()
+
+
+def charger_qcm_ia():
+    """Module qcm_ia.py voisin (chargé par son chemin : python3 -I n'ajoute pas le dossier du script)."""
+    spec = importlib.util.spec_from_file_location("qcm_ia", ICI / "qcm_ia.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def ajouter_qcm_ia(cartes):
+    """Ajoute à chaque carte le QCM généré par qcm_ia.py, s'il est à jour (même empreinte) et
+    non écarté. Retourne (nombre ajouté, nombre périmé)."""
+    ia = charger_qcm_ia()
+    cache, exclues = ia.lire_json(ia.CACHE, {}), ia.rejetes()
+    ajoutes = perimes = 0
+    for c in cartes:
+        q = cache.get(c["id"])
+        if not q or c["id"] in exclues or not ia.eligible(c):
+            continue
+        if q.get("empreinte") != ia.empreinte(c):
+            perimes += 1
+            continue
+        c["qcm"] = {"bonne": q["bonne"], "leurres": q["leurres"], "ia": q["modele"]}
+        if "qcm" not in c["types"]:
+            c["types"].append("qcm")
+        ajoutes += 1
+    return ajoutes, perimes
 SOURCE = sync.SOURCE
 
 TITRE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
@@ -200,6 +228,8 @@ def main():
                 "cours": SITE + slug_module(module) + "/",
             })
 
+    qcm_ia, qcm_perimes = ajouter_qcm_ia(cartes)
+
     modules = {}
     for c in cartes:
         m = modules.setdefault(c["module"], {"id": c["module"], "nom": c["module"].partition(" - ")[2],
@@ -218,6 +248,8 @@ def main():
     print("  cartes  qcm  saisie  module")
     for m in sorted(modules.values(), key=lambda m: m["id"]):
         print(f"  {m['cartes']:6} {m['qcm']:4} {m['saisie']:7}  {m['id']}")
+    print(f"\n== QCM générés par IA locale (qcm_ia.py) : {qcm_ia} ajoutés"
+          + (f", {qcm_perimes} périmés (carte modifiée, à refaire)" if qcm_perimes else ""))
     print(f"\n== Rejets : {len(rejets)}")
     raisons = {}
     for ou, r in rejets:

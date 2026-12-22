@@ -17,3 +17,6 @@ CLAUDE.local.md
 
 # Généré par extraire.py depuis le coffre (contenu des notes, non versionné)
 app/cartes.json
+
+# Cache des QCM générés par qcm_ia.py et cartes écartées (texte des notes, non versionné)
+donnees/
