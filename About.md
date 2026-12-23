@@ -7,6 +7,13 @@ updated: 2026-12-23
 
 App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, ses visuels ni sa mascotte) : leçons courtes, répétition espacée, série de jours, XP. Les cartes viennent des quiz et flashcards de mon coffre Obsidian (`Formation La Capsule DevOps/*/Quizz/`). Compagnon du site de notes `devops-notes-site`.
 
+## État (2026-12-23, soir) : supervision et tableau de bord, publiés
+- **Module 12 - Supervision** : 82 cartes écrites dans `quiz/12 - Supervision/Quizz/` (40 pour la CP 9, 42 pour la CP 10), faits principaux vérifiés dans les docs officielles (Prometheus, Grafana, Loki, Zabbix, livre SRE de Google). CP 9 : 52 cartes, CP 10 : 52 ; total 1 000 cartes. « Revoir le cours » ouvre la doc officielle de la section.
+- **Tableau de bord** (`statistiques.js`, `vues-stats.js`, icône courbe de l'accueil) : chiffres clés, activité sur 12 semaines, révisions des 7 prochains jours, avancement par compétence.
+- **Entraînement par compétence** : depuis le tableau de bord, ou depuis le bilan d'un examen (« Travailler la CP n », la plus faible).
+- Saisie : `rate` accepté pour `rate()`. 48 tests verts, parcours complet vérifié dans Chrome headless (375 px, clair et sombre, hors ligne).
+- **Reste** : essai sur un vrai téléphone ; CP 11 (anglais) toujours sans carte ; questions sur mon projet.
+
 ## État (2026-12-23) : V2 ludique et examen blanc RNCP, publiés
 - **Fait** (commité, poussé et publié le 2026-12-23) :
   1. `competences.txt` + `extraire.py` : chaque carte reçoit un champ `cp` (918 cartes sur 10 des 11 compétences ; CP 9 : 12 cartes, CP 10 : 10, CP 11 anglais : 0).
@@ -71,6 +78,8 @@ App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, 
 V2 possible : distracteurs QCM générés par Ollama puis validés, mode examen RNCP chronométré, statistiques, synchro téléphone ↔ PC.
 
 ## Décisions
+- **Quiz de supervision dans le dépôt (`quiz/`), pas dans le coffre** (2026-12-23) : le coffre garde mes notes de cours, et un module ajouté là-bas serait publié aussi sur le site de notes. Même format : on peut déplacer les fichiers dans le coffre sans perdre la progression si le nom du module (`12 - Supervision`) ne change pas.
+- **Tableau de bord calculé depuis la progression existante** (XP par jour, dates de révision) : aucun nouveau champ à sauver. Rejeté : bibliothèque de graphiques (CSS suffit).
 - **Examen blanc = entretien oral** (2026-12-23) : 20 questions, 30 min, réponse à voix haute puis auto-évaluation. Rejeté : QCM chronométré (l'examen réel n'a pas de QCM).
 - **Effet de l'examen sur les révisions** : une carte ratée revient le lendemain ; partielle ou réussie, sa date ne bouge pas. XP et série comme une leçon. Un examen abandonné n'est pas enregistré. Score = points / 20 questions, non traitée = 0 ; pas de seuil de réussite affiché (aucun seuil officiel dans mes notes).
 - **Mascotte originale** : terminal au visage `>_`, en SVG. Rien de repris de Duolingo.

@@ -81,6 +81,7 @@ export function vueBilan({ examen, bilan, carteDe, precedent, gains = "" }) {
         <ul class="scores">${bilan.parCompetence.filter((c) => c.at === a.at).map((c) => `<li class="${faibles.includes(c) ? "faible" : ""}">
           <span>CP ${c.cp} · ${echapper(c.nom)}</span><b>${c.score === null ? "non couverte" : `${c.score} %`}</b>${c.score === null ? "" : jauge(c.score)}</li>`).join("")}</ul>`).join("")}
     </section>
+    ${faibles.length ? `<button class="bouton" data-cp="${faibles[0].cp}">${icone("cible")} Travailler la CP ${faibles[0].cp}</button>` : ""}
     ${liste("Ratées, à revoir demain", cartes(bilan.ratees))}
     ${liste("Partielles", cartes(bilan.partielles))}
     ${liste("Non traitées", cartes(bilan.nonTraitees))}

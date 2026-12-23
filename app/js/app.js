@@ -10,6 +10,8 @@ import * as R from "./recompenses.js";
 import { vueParcours, vueSucces, teinte } from "./ecrans.js";
 import * as X from "./examen.js";
 import { vueDepart, vueQuestion, vueBilan } from "./vues-examen.js";
+import * as T from "./statistiques.js";
+import { vueTableau, detailJour } from "./vues-stats.js";
 import { icone, iconeModule } from "./icones.js";
 import { mascotte } from "./mascotte.js";
 import { jouer, confettis, sonActif, basculerSon } from "./effets.js";
@@ -69,10 +71,9 @@ function versAccueil() {
 const confirmerSortie = () => confirm("Quitter la leçon ? Les réponses déjà données sont gardées.");
 
 function sortirDeSeance() {
-  const module = seance?.module;
+  const retour = seance?.retour ?? versAccueil;
   seance = null;
-  if (module) parcours(module);
-  else versAccueil();
+  retour();
 }
 
 window.addEventListener("popstate", () => {
@@ -116,7 +117,7 @@ function accueil() {
   }).join("");
 
   h(`
-    <header class="entete"><h1>DevOps Drill</h1><span class="actions"><button class="rond" id="succes" aria-label="Succès">${icone("trophee", 26)}</button>${boutonSon()}</span></header>
+    <header class="entete"><h1>DevOps Drill</h1><span class="actions"><button class="rond" id="tableau" aria-label="Tableau de bord">${icone("courbe", 26)}</button><button class="rond" id="succes" aria-label="Succès">${icone("trophee", 26)}</button>${boutonSon()}</span></header>
     <section class="compteurs" aria-label="Ta progression">
       <div class="compteur serie ${serie ? "" : "eteinte"}">${icone("flamme", 34)}<div><b>${serie} j</b><span>record ${progression.serie.record} j</span></div>
         <span class="gels" aria-label="${pluriel(progression.serie.gels ?? 0, "gel")} de série">${icone("flocon", 20)} ${progression.serie.gels ?? 0} / ${M.GELS_MAX}</span></div>
@@ -131,7 +132,7 @@ function accueil() {
     <h2>Modules</h2>
     <ul class="modules">${modules}</ul>
     <footer class="discret">
-      <p>${donnees.cartes.length} cartes. Elles viennent de mes notes de formation. <a href="${SITE}" target="_blank" rel="noopener">Le site des cours</a></p>
+      <p>${donnees.cartes.length} cartes. Elles viennent de mes notes de formation et de quiz écrits pour l'app. <a href="${SITE}" target="_blank" rel="noopener">Le site des cours</a></p>
       <p><button class="lien-bouton" id="exporter">Exporter ma progression</button> ·
          <button class="lien-bouton" id="importer">Importer</button>
          <input type="file" id="fichier" accept="application/json" hidden></p>
@@ -141,6 +142,7 @@ function accueil() {
   document.getElementById("lecon-jour").onclick = () => demarrer(null);
   app.querySelectorAll(".module").forEach((b) => { b.onclick = () => parcours(b.dataset.module); });
   document.getElementById("succes").onclick = succes;
+  document.getElementById("tableau").onclick = tableau;
   const boutonExamen = document.getElementById("examen");
   if (boutonExamen) boutonExamen.onclick = departExamen;
   document.getElementById("exporter").onclick = exporter;
@@ -191,6 +193,32 @@ function succes() {
   document.getElementById("retour").onclick = versAccueil;
 }
 
+// ---------- Tableau de bord ----------
+function tableau() {
+  entrerEcran();
+  const j = aujourdhui();
+  const jours = T.activite(progression, j);
+  const competences = T.parCompetence(donnees, progression, j);
+  h(vueTableau({
+    resume: T.resume(donnees, progression, j), jours, objectif: progression.objectifXp,
+    prevues: T.previsions(donnees.cartes, progression, j), competences, conseil: T.moinsAvancee(competences),
+  }));
+  document.getElementById("retour").onclick = versAccueil;
+  document.getElementById("grille").onclick = (e) => {
+    const jour = jours[e.target.dataset.jour];
+    if (!jour) return;
+    app.querySelector(".grille .choisi")?.classList.remove("choisi");
+    e.target.classList.add("choisi");
+    document.getElementById("detail-jour").textContent = detailJour(jour);
+  };
+  app.querySelectorAll("[data-cp]").forEach((b) => { b.onclick = () => demarrerCompetence(Number(b.dataset.cp)); });
+}
+
+function demarrerCompetence(cp) {
+  const { lecon, entrainement } = T.leconCompetence(donnees.cartes, progression, aujourdhui(), cp);
+  lancer(lecon, null, entrainement, tableau);
+}
+
 // ---------- Séance ----------
 // file : cartes à présenter. Une carte ratée revient une fois en fin de séance (sans recompter
 // dans SM-2 ni dans l'XP) : on ne quitte pas une leçon sur une erreur.
@@ -210,10 +238,12 @@ function demarrerEtape(module, etape) {
   lancer(lecon.length ? lecon : etape.cartes, module, !lecon.length);
 }
 
-function lancer(lecon, module, entrainement = false) {
+// retour : l'écran affiché en quittant la leçon.
+function lancer(lecon, module, entrainement = false, retour = module ? () => parcours(module) : versAccueil) {
   entrerEcran();
   seance = {
     entrainement,
+    retour,
     module,
     file: lecon.map((c) => ({ carte: c, exercice: M.choisirExercice(c, progression.cartes[c.id]), premiere: true })),
     position: 0, justes: 0, ratees: 0, daffilee: 0, xpDebut: progression.xp.total,
@@ -298,7 +328,7 @@ function qcm(item) {
 function saisie(item) {
   h(`${enteteSeance()}${blocCarte(item)}
     <form id="form-saisie" autocomplete="off">
-      <label class="discret" for="tape">Tape la commande</label>
+      <label class="discret" for="tape">Tape ta réponse</label>
       <input class="saisie" id="tape" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="$ ">
     </form>
     <div class="pousse"></div>
@@ -361,7 +391,7 @@ function repondre(item, q) {
 function fin() {
   const j = aujourdhui();
   const avant = progression;
-  const { module, entrainement } = seance;
+  const { retour, entrainement } = seance;
   if (!entrainement) progression = M.terminerLecon(progression, j);
   const attribution = R.attribuerBadges(donnees, progression, j);
   progression = attribution.progression;
@@ -385,7 +415,7 @@ function fin() {
         <div class="compteur justes">${icone("cible", 30)}<b>${pct(seance.justes, total)} %</b><span>justes</span></div>
         <div class="compteur serie">${icone("flamme", 30)}<b>${M.serieActuelle(progression, j)} j</b><span>série</span></div>
       </div>
-      <p class="discret">${entrainement ? "Étape déjà apprise : pas d'XP, et tes dates de révision ne bougent pas." : obj.atteint ? "Objectif du jour atteint." : `Encore ${obj.objectif - obj.fait} XP pour l'objectif du jour.`}</p>
+      <p class="discret">${entrainement ? "Cartes déjà apprises : pas d'XP, et tes dates de révision ne bougent pas." : obj.atteint ? "Objectif du jour atteint." : `Encore ${obj.objectif - obj.fait} XP pour l'objectif du jour.`}</p>
     </section>
     ${nouveautes}
     ${plusLoin}
@@ -395,7 +425,7 @@ function fin() {
   jouer("fin");
   confettis(true);
   compterJusqua(document.getElementById("gain"), gain);
-  document.getElementById("retour").onclick = () => (module ? parcours(module) : versAccueil());
+  document.getElementById("retour").onclick = () => retour();
 }
 
 // Bandeaux de l'écran de fin : ce qui vient d'être gagné.
@@ -506,6 +536,8 @@ function bilanExamen(index, gains = "") {
   const precedent = index > 0 ? X.faireBilan(progression.examens[index - 1], donnees.competences).score : null;
   h(vueBilan({ examen: e, bilan: X.faireBilan(e, donnees.competences), carteDe, precedent, gains }));
   document.getElementById("retour").onclick = departExamen;
+  const travailler = app.querySelector("[data-cp]");
+  if (travailler) travailler.onclick = () => demarrerCompetence(Number(travailler.dataset.cp));
 }
 
 // Le nombre d'XP défile de 0 à n (sauf si l'appareil demande moins d'animations).

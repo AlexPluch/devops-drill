@@ -56,3 +56,7 @@ CP | 11 | 3 | Échanger sur des réseaux professionnels, éventuellement en angl
 11 - AWS | Stockage|Storage|S3|Bases de données|Databases|\bRDS\b|DynamoDB | 6
 11 - AWS | EC2$|VPC | 2
 11 - AWS | * | 4
+
+# Quiz écrits pour l'app (dossier quiz/), un fichier par compétence.
+12 - Supervision | Statistiques | 9
+12 - Supervision | Solution | 10

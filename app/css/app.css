@@ -296,3 +296,34 @@ h2 + p.discret { margin: -12px 0 0; }
 @keyframes flotte { 50% { transform: translateY(-5px); } }
 @keyframes clignote { 50% { opacity: 0; } }
 @keyframes pulse { 50% { transform: scale(1.03); } }
+
+/* ---------- Tableau de bord ---------- */
+.chiffres { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chiffre { background: var(--carte); border: 2px solid var(--bord); border-radius: var(--rayon); padding: 12px 14px; }
+.chiffre b { display: block; font-size: 1.6rem; font-weight: 900; line-height: 1.2; }
+.chiffre span { color: var(--doux); font-size: 0.85rem; }
+/* Une seule teinte, du pâle au soutenu (en sombre, du sombre au clair). */
+.activite, .echelle { --n0: var(--bord); --n1: #bfdbfe; --n2: #60a5fa; --n3: #2563eb; --n4: #1e3a8a; }
+@media (prefers-color-scheme: dark) {
+  .activite, .echelle { --n1: #1e40af; --n2: #2563eb; --n3: #60a5fa; --n4: #bfdbfe; }
+}
+.mois, .grille { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+.mois span { font-size: 0.75rem; color: var(--doux); white-space: nowrap; width: 0; }
+.grille { grid-template-columns: none; grid-template-rows: repeat(7, auto); grid-auto-flow: column; grid-auto-columns: 1fr; }
+.grille i { aspect-ratio: 1; border-radius: 5px; cursor: pointer; }
+.grille .choisi { outline: 2px solid var(--texte); outline-offset: 1px; }
+.grille .futur { visibility: hidden; }
+.n0 { background: var(--n0); } .n1 { background: var(--n1); } .n2 { background: var(--n2); } .n3 { background: var(--n3); } .n4 { background: var(--n4); }
+.legende { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; }
+.echelle { display: flex; align-items: center; gap: 3px; margin-left: auto; }
+.echelle i { width: 12px; height: 12px; border-radius: 3px; }
+.barres { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); align-items: end; text-align: center; }
+.barres li { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.85rem; }
+.barres i { width: 22px; min-height: 2px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.barres span { color: var(--doux); width: 100%; border-top: 1px solid var(--bord); padding-top: 4px; margin-top: -4px; }
+.competence { grid-template-columns: 1fr auto; }
+.competence .detail { grid-column: 1; }
+.competence .badge { grid-column: 2; }
+.competence:disabled { opacity: 0.6; cursor: default; border-bottom-width: 2px; }
+.competence.conseil { border-color: var(--accent); }
+.competence .jauge > i { background: var(--accent); }

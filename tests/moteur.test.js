@@ -127,6 +127,7 @@ test("saisie : tolère espaces, point final, prompt et guillemets ; casse strict
   assert.ok(!M.verifierSaisie('grep -R "TODO" .', c));
   const p = carte("b", "01 - Terminal", "`pwd`.");
   assert.ok(M.verifierSaisie("pwd", p));
+  assert.ok(M.verifierSaisie("rate", { reponse: "`rate()`" }));
 });
 
 test("série : continue le lendemain, reste le même jour, casse après un trou", () => {

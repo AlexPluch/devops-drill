@@ -193,6 +193,7 @@ export function normaliserCommande(s) {
     .replace(/[\u201C\u201D\u00AB\u00BB]/g, '"')
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/\s*[.;]\s*$/, "")
+    .replace(/\(\)$/, "") // « rate » vaut « rate() »
     .replace(/\s+/g, " ");
 }
 

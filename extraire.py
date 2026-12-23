@@ -6,7 +6,9 @@ Usage :
   python3 extraire.py --apply    écrit app/cartes.json
   python3 extraire.py --detail   ajoute des exemples de cartes et la liste des rejets
 
-Sources : les notes des dossiers « NN - Module/Quizz/ » et les notes « Quizz*.md » de Récap/.
+Sources : les notes des dossiers « NN - Module/Quizz/ » et les notes « Quizz*.md » de Récap/,
+dans le coffre puis dans quiz/ (quiz écrits pour l'app, sans cours correspondant dans le coffre).
+Une ligne « Source : https://… » sous un titre remplace le lien du cours pour la section.
 Formats reconnus :
   1. flashcard (plugin Spaced Repetition) : lignes de question, une ligne « ? », lignes de
      réponse ; la carte s'arrête à la première ligne vide hors bloc de code ;
@@ -30,6 +32,7 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 SORTIE = ICI / "app" / "cartes.json"
 SYNC = ICI.parent / "devops-notes-site" / "sync.py"
+QUIZ = ICI / "quiz"
 SITE = "https://alexpluch.github.io/devops-notes-site/"
 COMPETENCES = ICI / "competences.txt"
 
@@ -121,6 +124,7 @@ QUESTION_NUM = re.compile(r"^\*\*\d+\.\*\*\s*(.+)$")
 CALLOUT_REPONSE = re.compile(r"^>\s*\[!success\]-?\s*Réponse", re.I)
 WIKILIEN = re.compile(r"!?\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]")
 CODE_SEUL = re.compile(r"^`([^`]+)`\s*[.;]?$")
+LIGNE_SOURCE = re.compile(r"^Source : (https://\S+)\s*$")
 EMOJI_DEBUT = re.compile(r"^[^\w`*(\[«\"'<]+\s*")
 
 
@@ -136,8 +140,23 @@ def slug_module(module):
 
 
 def sources():
-    notes = sorted(SOURCE.glob("*/Quizz/*.md")) + sorted(SOURCE.glob("*/Récap/Quizz*.md"))
-    return [n for n in notes if not n.parts[-3].startswith("00")]
+    """Renvoie [(dossier racine, note)] : le coffre d'abord, puis quiz/."""
+    return [(racine, n) for racine in (SOURCE, QUIZ)
+            for n in sorted(racine.glob("*/Quizz/*.md")) + sorted(racine.glob("*/Récap/Quizz*.md"))
+            if not n.parts[-3].startswith("00")]
+
+
+def liens_sources(lignes):
+    """Lien « Source : » en vigueur à chaque ligne (None : lien du module sur le site)."""
+    liens, lien = [], None
+    for l in lignes:
+        if TITRE.match(l):
+            lien = None
+        m = LIGNE_SOURCE.match(l)
+        if m:
+            lien = m.group(1)
+        liens.append(lien)
+    return liens
 
 
 def flashcards(lignes):
@@ -233,13 +252,14 @@ def main():
     cartes, rejets, vus = [], [], {}
     par_fichier, masques = {}, 0
 
-    for note in sources():
-        rel = note.relative_to(SOURCE)
+    for racine, note in sources():
+        rel = note.relative_to(racine)
         module = rel.parts[0]
         brut = note.read_text(encoding="utf-8", errors="replace")
         texte, nb = sync.masquer_texte(sync.FRONTMATTER.sub("", brut), sensibles)
         masques += nb
         lignes = texte.splitlines()
+        liens = liens_sources(lignes)
         trouvees = ([("flashcard", *c) for c in flashcards(lignes)]
                     + [("repliee", *c) for c in questions_repliees(lignes)]
                     + [("tableau", *c) for c in tableaux(lignes)])
@@ -269,7 +289,7 @@ def main():
                 "question": question,
                 "reponse": reponse,
                 "types": types_de(reponse),
-                "cours": SITE + slug_module(module) + "/",
+                "cours": liens[ligne - 1] or SITE + slug_module(module) + "/",
             })
 
     qcm_ia, qcm_perimes = ajouter_qcm_ia(cartes)
@@ -290,7 +310,7 @@ def main():
     for m in modules.values():
         m["videos"] = [{"titre": t, "url": u} for t, u in videos.get(m["id"], [])]
 
-    print(f"Source : {SOURCE}")
+    print(f"Sources : {SOURCE} et {QUIZ}")
     print(f"Masquage : règles de {SYNC}, {len(sensibles)} valeurs personnelles, {masques} remplacements\n")
     print("== Par fichier (flashcard / repliée / tableau)")
     for rel, n in par_fichier.items():
