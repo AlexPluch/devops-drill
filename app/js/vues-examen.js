@@ -21,7 +21,7 @@ export function vueDepart({ nb, minutes, historique, reste }) {
     <section class="carte">
       <h2>Entretien technique du titre RNCP</h2>
       <ul class="consignes">
-        <li>${icone("cartes")}<span><b>${nb} questions</b>, réparties sur les compétences du référentiel.</span></li>
+        <li>${icone("cartes")}<span><b>${nb} questions</b>, réparties sur les compétences du référentiel, dont une sur ton projet pour chacune.</span></li>
         <li>${icone("chrono")}<span><b>${minutes} minutes</b> au total. Le temps continue si tu quittes l'app.</span></li>
         <li>${icone("micro")}<span>Réponds <b>à voix haute</b>, puis compare avec ta note.</span></li>
         <li>${icone("cible")}<span>Note-toi honnêtement : une question ratée revient demain dans tes révisions.</span></li>

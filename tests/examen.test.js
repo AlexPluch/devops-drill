@@ -37,6 +37,17 @@ test("tirage : cartes jamais posées d'abord, puis les plus anciennes", () => {
   assert.deepEqual(q.map((x) => x.id), ["1-3", "1-0"]);
 });
 
+test("tirage : une question sur le projet par compétence, puis les autres cartes", () => {
+  const projet = [1, 2].flatMap((cp) => lot(cp, 3).map((c) => ({ ...c, id: `p${c.id}`, module: X.MODULE_PROJET })));
+  const cartes = [...lot(1, 50), ...lot(2, 50), ...lot(3, 50), ...projet];
+  const q = X.tirerQuestions(cartes, { nb: 3, alea: hasard() });
+  assert.deepEqual(compter(q), { 1: 1, 2: 1, 3: 1 }); // la CP 3 n'a pas de carte projet
+  assert.deepEqual(q.map((x) => x.id[0] === "p").sort(), [false, true, true]);
+  // d'un examen à l'autre, la question projet change
+  const q2 = X.tirerQuestions(cartes, { nb: 3, recentes: q.map((x) => x.id), alea: hasard() });
+  assert.ok(q2.every((x) => !q.some((y) => y.id === x.id)));
+});
+
 test("chrono : calculé sur l'heure de fin, jamais négatif", () => {
   const e = X.creerExamen(lot(1, 2), 1000, { alea: hasard() });
   assert.equal(X.tempsRestant(e, 1000), 30 * 60 * 1000);

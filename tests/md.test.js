@@ -23,3 +23,9 @@ test("liens http(s) seulement", () => {
   assert.ok(rendreLigne("[doc](https://docs.docker.com)").includes('href="https://docs.docker.com"'));
   assert.ok(!rendreLigne("[x](javascript:alert(1))").includes("href"));
 });
+
+test("liste numérotée : l'ordre reste visible, y compris après un bloc de code", () => {
+  assert.equal(rendre("1. a\n2. b\n- c"), "<ol><li>a</li><li>b</li></ol><ul><li>c</li></ul>");
+  assert.equal(rendre("1. a\n```\nls\n```\n2. b"),
+    '<ol><li>a</li></ol><pre><code>ls</code></pre><ol start="2"><li>b</li></ol>');
+});

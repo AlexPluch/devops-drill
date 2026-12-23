@@ -7,6 +7,12 @@ updated: 2026-12-23
 
 App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, ses visuels ni sa mascotte) : leçons courtes, répétition espacée, série de jours, XP. Les cartes viennent des quiz et flashcards de mon coffre Obsidian (`Formation La Capsule DevOps/*/Quizz/`). Compagnon du site de notes `devops-notes-site`.
 
+## État (2026-12-23, fin de soirée) : questions du jury sur mon projet, publié
+- **Module 14 - Mon projet** : 68 cartes sur **Hackatweet** dans `quiz/14 - Mon projet/Quizz/Hackatweet.md`, écrites depuis mes notes du coffre (`11 - AWS/Récap/Hackatweet - *.md`) et le suivi de `la-capsule-devops`. Un thème par compétence (4 à 8 cartes), plus « Présenter le projet » et « Projet professionnel » (sans CP, donc hors examen). Total 1 120 cartes.
+- **Examen blanc** : au premier tour, une question sur le projet par compétence (11 sur 20), puis 9 questions de cours. Contrôlé sur 200 tirages ; les 56 cartes projet passent en 8 examens.
+- Listes numérotées affichées avec leurs numéros (avant : des puces), dans toutes les cartes.
+- **Reste** : compléter les 4 réponses « Projet professionnel » (des plans à remplir) ; essai sur un vrai téléphone.
+
 ## État (2026-12-23, nuit) : anglais professionnel (CP 11), publié
 - **Module 13 - Anglais professionnel** : 52 cartes dans `quiz/13 - Anglais professionnel/Quizz/`, 7 thèmes. « Étude de document » prépare l'épreuve écrite de 30 min (document technique, réponses en anglais). Les 11 compétences ont maintenant des cartes ; total 1 052.
 - **Bouton « Écouter »** (`parole.js`) sur les cartes CP 11 : lit l'anglais, écrit en *italique* dans ces cartes. Testé avec une voix simulée ; prononciation réelle pas entendue. Chrome sur le ThinkPad n'a pas de voix anglaise locale : pas de bouton, c'est voulu.
@@ -84,6 +90,8 @@ App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, 
 V2 possible : distracteurs QCM générés par Ollama puis validés, mode examen RNCP chronométré, statistiques, synchro téléphone ↔ PC.
 
 ## Décisions
+- **Projet présenté au jury = Hackatweet** (2026-12-23), proposé par Claude, à confirmer : il couvre presque tout le référentiel. Rejeté : TicketHack (*Awesome Pipelines*), sans conteneurs ni serveurs ; ses cartes restent dans le module CI-CD. Si le projet de fin de batch est un autre, ajouter un fichier dans `quiz/14 - Mon projet/Quizz/`.
+- **Cartes du projet publiques** : ni IP, ni identifiant de compte, ni nom d'employeur ou de client. Réponses honnêtes sur les limites (HTTP, un seul manager, pas de supervision, serveurs créés à la main).
 - **Voix locales seulement** pour l'écoute (2026-12-23) : les autres envoient le texte à un service en ligne et ne marchent pas hors ligne. Rejeté : fichiers MP3 (poids).
 - **Phrases à écrire en anglais en flashcard, pas en saisie** : plusieurs réponses sont justes, une comparaison stricte refuserait de bonnes phrases.
 - **Quiz de supervision dans le dépôt (`quiz/`), pas dans le coffre** (2026-12-23) : le coffre garde mes notes de cours, et un module ajouté là-bas serait publié aussi sur le site de notes. Même format : on peut déplacer les fichiers dans le coffre sans perdre la progression si le nom du module (`12 - Supervision`) ne change pas.

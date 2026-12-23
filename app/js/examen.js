@@ -10,6 +10,7 @@ import { melanger, sm2, NOTES, XP_BONNE, XP_RATEE } from "./moteur.js";
 
 export const NB_QUESTIONS = 20;
 export const DUREE_MS = 30 * 60 * 1000;
+export const MODULE_PROJET = "14 - Mon projet"; // les questions du jury sur mon projet
 export const NOTES_EXAMEN = { rate: 0, partiel: 0.5, reussi: 1 };
 
 // ---------- Tirage ----------
@@ -17,6 +18,8 @@ export const NOTES_EXAMEN = { rate: 0, partiel: 0.5, reussi: 1 };
 // nb questions. Un tirage au hasard sur toutes les cartes donnerait surtout du CI-CD et de l'AWS.
 // Dans une compétence, les cartes absentes de « recentes » passent d'abord, puis celles posées
 // il y a le plus longtemps. recentes : identifiants déjà posés, du plus ancien au plus récent.
+// Au premier tour, chaque compétence pose une question sur mon projet s'il y en a une : le vrai
+// jury part du projet, et ces cartes seraient sinon noyées dans les autres.
 // Une compétence épuisée est sautée ; une carte sans compétence (cp null) n'est jamais tirée.
 export function tirerQuestions(cartes, { nb = NB_QUESTIONS, recentes = [], alea = Math.random } = {}) {
   const rang = new Map(recentes.map((id, i) => [id, i])); // dernier passage de chaque carte
@@ -31,11 +34,13 @@ export function tirerQuestions(cartes, { nb = NB_QUESTIONS, recentes = [], alea 
     parCp.set(cp, melanger(liste, alea).sort((a, b) => (rang.get(a.id) ?? -1) - (rang.get(b.id) ?? -1)));
   }
   const questions = [];
-  while (questions.length < nb) {
+  for (let tour = 1; questions.length < nb; tour++) {
     const restantes = [...parCp.keys()].filter((cp) => parCp.get(cp).length);
     if (!restantes.length) break;
     for (const cp of melanger(restantes, alea).slice(0, nb - questions.length)) {
-      questions.push({ id: parCp.get(cp).shift().id, cp, note: null });
+      const liste = parCp.get(cp);
+      const i = tour === 1 ? Math.max(0, liste.findIndex((c) => c.module === MODULE_PROJET)) : 0;
+      questions.push({ id: liste.splice(i, 1)[0].id, cp, note: null });
     }
   }
   return questions;

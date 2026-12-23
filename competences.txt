@@ -63,3 +63,17 @@ CP | 11 | 3 | Échanger sur des réseaux professionnels, éventuellement en angl
 
 # Anglais : l'examen réel a aussi une épreuve écrite de 30 min (étude d'un document technique).
 13 - Anglais professionnel | * | 11
+
+# Mon projet, vu par le jury : un thème par compétence. « Présenter le projet » et « Projet
+# professionnel » restent sans compétence (autres épreuves), donc absents de l'examen blanc.
+14 - Mon projet | > Serveurs et scripts$ | 1
+14 - Mon projet | > Infrastructure$ | 2
+14 - Mon projet | > Sécurité$ | 3
+14 - Mon projet | > Production sur AWS$ | 4
+14 - Mon projet | > Tests$ | 5
+14 - Mon projet | > Données et sauvegarde$ | 6
+14 - Mon projet | > Conteneurs$ | 7
+14 - Mon projet | > Pipeline$ | 8
+14 - Mon projet | > Mesures$ | 9
+14 - Mon projet | > Supervision et pannes$ | 10
+14 - Mon projet | > En anglais$ | 11

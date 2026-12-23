@@ -22,14 +22,14 @@ function enLigne(s) {
 export function rendre(markdown) {
   const lignes = echapper(markdown).split("\n");
   const html = [];
-  let liste = false, code = null, para = [];
+  let liste = null, code = null, para = [];
   const finPara = () => {
     if (para.length) html.push(`<p>${para.map(enLigne).join("<br>")}</p>`);
     para = [];
   };
   const finListe = () => {
-    if (liste) html.push("</ul>");
-    liste = false;
+    if (liste) html.push(`</${liste}>`);
+    liste = null;
   };
   for (const l of lignes) {
     if (code !== null) {
@@ -40,8 +40,20 @@ export function rendre(markdown) {
       continue;
     }
     if (l.trim().startsWith("```")) { finPara(); finListe(); code = []; continue; }
-    const puce = l.match(/^\s*(?:[-*+]|\d+[.)])\s+(.*)$/);
-    if (puce) { finPara(); if (!liste) { html.push("<ul>"); liste = true; } html.push(`<li>${enLigne(puce[1])}</li>`); continue; }
+    const puce = l.match(/^\s*(?:[-*+]|(\d+)[.)])\s+(.*)$/);
+    if (puce) {
+      const [, n, texte] = puce;
+      const type = n ? "ol" : "ul";
+      finPara();
+      if (liste !== type) {
+        finListe();
+        // une liste coupée par un bloc de code reprend à son numéro
+        html.push(n > 1 ? `<ol start="${n}">` : `<${type}>`);
+        liste = type;
+      }
+      html.push(`<li>${enLigne(texte)}</li>`);
+      continue;
+    }
     if (!l.trim()) { finPara(); finListe(); continue; }
     finListe();
     para.push(l.replace(/^&gt;\s?/, "")); // citation simple : on garde le texte
