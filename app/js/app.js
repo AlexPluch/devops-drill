@@ -12,6 +12,7 @@ import * as X from "./examen.js";
 import { vueDepart, vueQuestion, vueBilan } from "./vues-examen.js";
 import * as T from "./statistiques.js";
 import { vueTableau, detailJour } from "./vues-stats.js";
+import { boutonEcoute, dire, taire } from "./parole.js";
 import { icone, iconeModule } from "./icones.js";
 import { mascotte } from "./mascotte.js";
 import { jouer, confettis, sonActif, basculerSon } from "./effets.js";
@@ -23,7 +24,7 @@ let progression = S.charger();
 const aujourdhui = () => M.jourLocal();
 
 // ---------- Utilitaires ----------
-const h = (html) => { app.innerHTML = html; app.scrollTop = 0; window.scrollTo(0, 0); };
+const h = (html) => { taire(); app.innerHTML = html; app.scrollTop = 0; window.scrollTo(0, 0); };
 const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
 const nomModule = (id) => id.replace(/^(\d+) - /, "$1 · ");
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
@@ -54,6 +55,12 @@ function brancherSon() {
     document.getElementById("son").focus();
   };
 }
+
+// Bouton « Écouter » : un seul gestionnaire, quel que soit l'écran.
+app.addEventListener("click", (e) => {
+  const bouton = e.target.closest("[data-dire]");
+  if (bouton) dire(bouton.dataset.dire);
+});
 
 // ---------- Navigation ----------
 // Le bouton « retour » du téléphone ferme l'app s'il n'y a rien dans l'historique. Tout écran
@@ -269,6 +276,7 @@ function blocCarte(item, avecReponse = false) {
     <span class="contexte">${ctx}${item.premiere ? "" : " · à retenter"}</span>
     <div class="question md">${rendre(c.question)}</div>
     ${avecReponse ? `<div class="reponse md">${rendre(c.reponse)}</div>` : ""}
+    ${boutonEcoute(c, avecReponse)}
   </article>`;
 }
 

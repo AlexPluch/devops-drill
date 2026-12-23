@@ -8,7 +8,7 @@ import { mascotte } from "./mascotte.js";
 // Une couleur par module (texte blanc lisible dessus, contraste d'au moins 4,5).
 const TEINTES = {
   "01": "#2563eb", "02": "#c2410c", "03": "#7c3aed", "04": "#0f766e", "05": "#be185d",
-  "06": "#be185d", "07": "#0369a1", "08": "#4338ca", 10: "#15803d", 11: "#b45309", 12: "#a21caf",
+  "06": "#be185d", "07": "#0369a1", "08": "#4338ca", 10: "#15803d", 11: "#b45309", 12: "#a21caf", 13: "#0e7490",
 };
 export const teinte = (id) => `--teinte:${TEINTES[id.slice(0, 2)] ?? "#2563eb"}`;
 

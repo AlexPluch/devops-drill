@@ -7,6 +7,12 @@ updated: 2026-12-23
 
 App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, ses visuels ni sa mascotte) : leçons courtes, répétition espacée, série de jours, XP. Les cartes viennent des quiz et flashcards de mon coffre Obsidian (`Formation La Capsule DevOps/*/Quizz/`). Compagnon du site de notes `devops-notes-site`.
 
+## État (2026-12-23, nuit) : anglais professionnel (CP 11), publié
+- **Module 13 - Anglais professionnel** : 52 cartes dans `quiz/13 - Anglais professionnel/Quizz/`, 7 thèmes. « Étude de document » prépare l'épreuve écrite de 30 min (document technique, réponses en anglais). Les 11 compétences ont maintenant des cartes ; total 1 052.
+- **Bouton « Écouter »** (`parole.js`) sur les cartes CP 11 : lit l'anglais, écrit en *italique* dans ces cartes. Testé avec une voix simulée ; prononciation réelle pas entendue. Chrome sur le ThinkPad n'a pas de voix anglaise locale : pas de bouton, c'est voulu.
+- 51 tests verts, vérifié dans Chrome headless (parcours, examen, hors ligne).
+- **Reste** : essai sur un vrai téléphone (dont la voix) ; questions sur mon projet.
+
 ## État (2026-12-23, soir) : supervision et tableau de bord, publiés
 - **Module 12 - Supervision** : 82 cartes écrites dans `quiz/12 - Supervision/Quizz/` (40 pour la CP 9, 42 pour la CP 10), faits principaux vérifiés dans les docs officielles (Prometheus, Grafana, Loki, Zabbix, livre SRE de Google). CP 9 : 52 cartes, CP 10 : 52 ; total 1 000 cartes. « Revoir le cours » ouvre la doc officielle de la section.
 - **Tableau de bord** (`statistiques.js`, `vues-stats.js`, icône courbe de l'accueil) : chiffres clés, activité sur 12 semaines, révisions des 7 prochains jours, avancement par compétence.
@@ -78,6 +84,8 @@ App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, 
 V2 possible : distracteurs QCM générés par Ollama puis validés, mode examen RNCP chronométré, statistiques, synchro téléphone ↔ PC.
 
 ## Décisions
+- **Voix locales seulement** pour l'écoute (2026-12-23) : les autres envoient le texte à un service en ligne et ne marchent pas hors ligne. Rejeté : fichiers MP3 (poids).
+- **Phrases à écrire en anglais en flashcard, pas en saisie** : plusieurs réponses sont justes, une comparaison stricte refuserait de bonnes phrases.
 - **Quiz de supervision dans le dépôt (`quiz/`), pas dans le coffre** (2026-12-23) : le coffre garde mes notes de cours, et un module ajouté là-bas serait publié aussi sur le site de notes. Même format : on peut déplacer les fichiers dans le coffre sans perdre la progression si le nom du module (`12 - Supervision`) ne change pas.
 - **Tableau de bord calculé depuis la progression existante** (XP par jour, dates de révision) : aucun nouveau champ à sauver. Rejeté : bibliothèque de graphiques (CSS suffit).
 - **Examen blanc = entretien oral** (2026-12-23) : 20 questions, 30 min, réponse à voix haute puis auto-évaluation. Rejeté : QCM chronométré (l'examen réel n'a pas de QCM).

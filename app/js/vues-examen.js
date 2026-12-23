@@ -3,6 +3,7 @@
 import { echapper, rendre } from "./md.js";
 import { icone } from "./icones.js";
 import { mascotte } from "./mascotte.js";
+import { boutonEcoute } from "./parole.js";
 import { NOTES_EXAMEN, formaterTemps } from "./examen.js";
 
 export const ACTIVITES = {
@@ -42,6 +43,7 @@ export function vueQuestion({ carte, competence, numero, total, reponse }) {
       <span class="contexte">Question ${numero} sur ${total}<br>CP ${competence.cp} · ${echapper(competence.nom)}</span>
       <div class="question md">${rendre(carte.question)}</div>
       ${reponse ? `<div class="reponse md">${rendre(carte.reponse)}</div>` : ""}
+      ${boutonEcoute(carte, reponse)}
     </article>
     <div class="pousse"></div>
     ${reponse ? `<p class="discret centre">Ta réponse à voix haute était…</p>

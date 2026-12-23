@@ -60,3 +60,6 @@ CP | 11 | 3 | Échanger sur des réseaux professionnels, éventuellement en angl
 # Quiz écrits pour l'app (dossier quiz/), un fichier par compétence.
 12 - Supervision | Statistiques | 9
 12 - Supervision | Solution | 10
+
+# Anglais : l'examen réel a aussi une épreuve écrite de 30 min (étude d'un document technique).
+13 - Anglais professionnel | * | 11

@@ -327,3 +327,10 @@ h2 + p.discret { margin: -12px 0 0; }
 .competence:disabled { opacity: 0.6; cursor: default; border-bottom-width: 2px; }
 .competence.conseil { border-color: var(--accent); }
 .competence .jauge > i { background: var(--accent); }
+
+/* ---------- Écoute de l'anglais ---------- */
+.ecouter {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px; cursor: pointer;
+  font: inherit; font-weight: 800; color: var(--accent); background: var(--accent-fond); border: 0; border-radius: 99px;
+}
+.ecouter:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
