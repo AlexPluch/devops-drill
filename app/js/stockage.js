@@ -17,6 +17,10 @@ export function valider(p) {
     }
   }
   if (!p.serie || !p.xp || typeof p.objectifXp !== "number") return "champs « serie », « xp » ou « objectifXp » absents";
+  // champs ajoutés en V2 : facultatifs, pour accepter les progressions et exports d'avant
+  if (p.serie.gels !== undefined && !(Number.isInteger(p.serie.gels) && p.serie.gels >= 0)) return "nombre de gels invalide";
+  if (p.badges !== undefined && (p.badges === null || typeof p.badges !== "object")) return "champ « badges » invalide";
+  if (p.examens !== undefined && !(Array.isArray(p.examens) && p.examens.every((e) => typeof e?.jour === "string" && Array.isArray(e.questions)))) return "historique des examens invalide";
   return null;
 }
 
@@ -33,6 +37,23 @@ export function charger(stockage = globalThis.localStorage) {
 
 export function sauver(progression, stockage = globalThis.localStorage) {
   stockage.setItem(CLE, JSON.stringify(progression));
+}
+
+// Examen en cours, à part de la progression : si le téléphone ferme l'app, on peut le reprendre.
+export const CLE_EXAMEN = "devops-drill:examen";
+
+export function sauverExamenEnCours(examen, stockage = globalThis.localStorage) {
+  if (examen) stockage.setItem(CLE_EXAMEN, JSON.stringify(examen));
+  else stockage.removeItem(CLE_EXAMEN);
+}
+
+export function chargerExamenEnCours(stockage = globalThis.localStorage) {
+  try {
+    const e = JSON.parse(stockage.getItem(CLE_EXAMEN));
+    return e && typeof e.fin === "number" && Array.isArray(e.questions) && e.questions.length ? e : null;
+  } catch {
+    return null;
+  }
 }
 
 export function exporter(progression) {

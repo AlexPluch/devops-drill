@@ -14,6 +14,8 @@ function enLigne(s) {
   s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[^*\w])\*([^*\s][^*]*)\*(?!\w)/g, "$1<em>$2</em>")
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  // espaces insécables de la typographie française, hors code : pas de « ? » seul à la ligne
+  s = s.replace(/« /g, "«\u00a0").replace(/ (?=[»?!:;%](?:\s|$|[.,)<]))/g, "\u00a0");
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
 }
 

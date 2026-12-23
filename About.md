@@ -1,11 +1,27 @@
 ---
 status: active
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # devops-drill
 
 App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, ses visuels ni sa mascotte) : leçons courtes, répétition espacée, série de jours, XP. Les cartes viennent des quiz et flashcards de mon coffre Obsidian (`Formation La Capsule DevOps/*/Quizz/`). Compagnon du site de notes `devops-notes-site`.
+
+## État (2026-12-23) : V2 ludique et examen blanc RNCP, publiés
+- **Fait** (commité, poussé et publié le 2026-12-23) :
+  1. `competences.txt` + `extraire.py` : chaque carte reçoit un champ `cp` (918 cartes sur 10 des 11 compétences ; CP 9 : 12 cartes, CP 10 : 10, CP 11 anglais : 0).
+  2. `app/js/examen.js` (sans DOM) : tirage équilibré (2 questions par CP), chrono sur l'heure de fin, notes, bilan par activité et par compétence.
+  3. Habillage : Nunito, relief des boutons, icônes Phosphor (`icones.js`), mascotte terminal (`mascotte.js`).
+  4. Réactions (`effets.js`) : sons Web Audio, vibrations, confettis, bouton muet (réglage `devops-drill:son`, hors export).
+  5. Parcours (`parcours.js`, `ecrans.js`) : 125 étapes de 4 à 10 cartes, découpées par thème ; étape finie = cartes toutes vues, dorée = toutes acquises (7 jours ou plus). Refaire une étape sans carte due = entraînement, rien n'est enregistré.
+  6. Gels de série (`moteur.js`) : 1 gagné à chaque multiple de 7 jours, 2 au plus, 1 consommé par jour manqué si le trou entier est couvert. Paliers 3/7/14/30/100/200/365.
+  7. Badges (`recompenses.js`, écran Succès) : par module, exploré (100 % vues) et maîtrisé (80 % acquises) ; par compétence RNCP (80 % acquises). Gardés une fois gagnés.
+  8. Bouton « retour » du téléphone géré (`history`) ; une couleur par module ; espaces insécables français (`md.js`).
+  9. Écrans de l'examen (`vues-examen.js`, contrôle dans `app.js`) : départ, question, bilan par compétence, historique (50 examens au plus, champ facultatif `examens` de la progression). Examen en cours gardé dans `devops-drill:examen` : reprise possible, chrono non suspendu.
+- 43 tests verts, dont `coquille.test.js` (tout fichier de `app/` doit être dans la liste hors ligne de `sw.js`). Vérifié dans Chrome headless : hors ligne, sons, confettis, navigation, gel, badge, entraînement, aucune erreur. Pas testé sur téléphone.
+- **Reste** : essai sur un vrai téléphone. Idées : questions sur mon projet écrites à la main, quiz de supervision (CP 9 et 10 pauvres), CP 11 en anglais.
+- Corrigé au passage : une carte ratée revenait sans fin jusqu'à être réussie ; elle revient une fois, comme décidé.
+- Sur le ThinkPad, GNOME a les animations coupées (`enable-animations false`) : l'app y est donc sans animations ni confettis, c'est voulu.
 
 ## État (2026-12-22)
 - En ligne : VERSION `386b4d7c9d` (publiée le 2026-12-22), 918 cartes, 5 QCM générés par IA locale et relus, vidéos « Pour aller plus loin » sur l'écran de fin d'une leçon de module (17 liens, lus dans `../devops-notes-site/liens-videos.txt`). 20 tests verts.
@@ -55,6 +71,15 @@ App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, 
 V2 possible : distracteurs QCM générés par Ollama puis validés, mode examen RNCP chronométré, statistiques, synchro téléphone ↔ PC.
 
 ## Décisions
+- **Examen blanc = entretien oral** (2026-12-23) : 20 questions, 30 min, réponse à voix haute puis auto-évaluation. Rejeté : QCM chronométré (l'examen réel n'a pas de QCM).
+- **Effet de l'examen sur les révisions** : une carte ratée revient le lendemain ; partielle ou réussie, sa date ne bouge pas. XP et série comme une leçon. Un examen abandonné n'est pas enregistré. Score = points / 20 questions, non traitée = 0 ; pas de seuil de réussite affiché (aucun seuil officiel dans mes notes).
+- **Mascotte originale** : terminal au visage `>_`, en SVG. Rien de repris de Duolingo.
+- **Sons synthétisés** (Web Audio), ceux de la maquette validée. Rejeté : pack Kenney (CC0), des fichiers en plus pour un résultat non écouté.
+- **Fichiers tiers copiés dans l'app** (`app/tiers/`, `app/polices/`, licences dans `app/tiers/LICENCES.txt`) : canvas-confetti (ISC), Phosphor (MIT), Nunito (OFL). Rejetés : CDN (hors ligne), Rive et Lottie (moteurs trop lourds).
+- **Étapes non verrouillées** : on peut commencer où on veut (la formation avance en parallèle). Rejeté : déblocage dans l'ordre, comme Duolingo.
+- **Une étape présente ses 10 cartes d'un coup** (la limite de 6 nouvelles reste pour la leçon du jour) : une étape se finit en une leçon.
+- `gels` et `badges` sont des champs facultatifs de la progression : version 1 gardée, anciens exports toujours acceptés.
+- **Pas de vies ni de message culpabilisant** : la motivation récompense l'apprentissage. Les animations respectent `prefers-reduced-motion`.
 - **Vidéos « Pour aller plus loin »** (2026-12-22) : affichées sur l'**écran de fin** d'une leçon de module (pas pour la leçon du jour, qui mélange les modules), depuis `modules[].videos` de `cartes.json`, rempli par `extraire.py` à partir de `../devops-notes-site/liens-videos.txt`. Rejeté : icône ▶ par module sur l'accueil (accueil plus chargé sur téléphone).
 - **PWA** HTML/CSS/JS sans framework (2026-12-21, V1 recommandée validée par Alexandre). Rejetés : app de bureau GTK (pas sur téléphone), paquet Anki (pas « mon » app, rien à apprendre en la construisant), React/Svelte (outillage lourd).
 - **Exercices sans IA en V1** : flashcard auto-évaluée (toutes les cartes), QCM dont les mauvais choix sont des réponses d'autres cartes du même module (réponse d'une ligne, ≤ 90 caractères), saisie quand la réponse est une seule commande entre backticks. Ollama reporté en V2 (résultat imprévisible, validation à faire).
@@ -66,7 +91,7 @@ V2 possible : distracteurs QCM générés par Ollama puis validés, mode examen 
 - Sources : `*/Quizz/*.md` et `*/Récap/Quizz*.md`. Tableaux retenus seulement si l'en-tête a les colonnes exactes « Question » et « Réponse » (les tableaux d'aide-mémoire de `Questions S1` ne sont pas des questions).
 - Identifiant de carte = empreinte (module + question normalisée) : la progression survit aux réextractions ; changer le texte d'une question la fait repartir de zéro.
 - Une carte ratée revient **une fois** en fin de leçon, sans recompter dans SM-2 ni l'XP (on ne finit pas une leçon sur une erreur ; la note SM-2 reste celle de la première réponse).
-- Polices système plutôt qu'Inter auto-hébergée : l'app doit être légère et marcher hors ligne sans fichier de police.
+- (Remplacé le 2026-12-23 par Nunito incluse dans l'app, 39 Ko.) Polices système plutôt qu'Inter auto-hébergée : l'app doit être légère et marcher hors ligne sans fichier de police.
 - Service worker : coquille en cache avec numéro de version manuel, `cartes.json` en « stale-while-revalidate ». Rejeté : tout en réseau d'abord (l'app attendrait le réseau dans le métro) ; Workbox (dépendance et build pour 40 lignes de code).
 - Icônes dessinées par script (`icones.py`, stdlib) plutôt qu'avec un outil graphique ou Pillow : reproductible, sans dépendance.
 - Publication : dépôt **public** `AlexPluch/devops-drill` sur GitHub Pages (choix du 2026-12-21). Les cartes sont lisibles par tous, comme les notes déjà publiques sur le site ; la progression reste sur l'appareil. Rejeté : rester en local (sans HTTPS, ni installation ni hors-ligne sur le téléphone).

@@ -5,6 +5,14 @@
 import * as M from "./moteur.js";
 import * as S from "./stockage.js";
 import { rendre, rendreLigne, echapper } from "./md.js";
+import * as P from "./parcours.js";
+import * as R from "./recompenses.js";
+import { vueParcours, vueSucces, teinte } from "./ecrans.js";
+import * as X from "./examen.js";
+import { vueDepart, vueQuestion, vueBilan } from "./vues-examen.js";
+import { icone, iconeModule } from "./icones.js";
+import { mascotte } from "./mascotte.js";
+import { jouer, confettis, sonActif, basculerSon } from "./effets.js";
 
 const app = document.getElementById("app");
 const SITE = "https://alexpluch.github.io/devops-notes-site/";
@@ -22,7 +30,71 @@ function sauver() {
   try { S.sauver(progression); } catch { /* stockage plein ou interdit : l'app continue */ }
 }
 
+const auHasard = (liste) => liste[Math.floor(Math.random() * liste.length)];
+const bulle = (humeur, texte, taille = 88) => `<div class="dialogue">${mascotte(humeur, taille)}<p class="bulle">${echapper(texte)}</p></div>`;
+
+// Ce que dit la mascotte. Jamais de reproche : une erreur est une carte à revoir, c'est tout.
+const MOTS = {
+  juste: ["Exit code 0 !", "Pipeline vert !", "Build réussi !", "Déployé !", "200 OK !"],
+  faux: ["Presque ! On la revoit à la fin.", "Pas grave, on relance le job.", "Un petit rollback et ça repart."],
+};
+
+function boutonSon() {
+  const on = sonActif();
+  return `<button class="rond" id="son" aria-label="${on ? "Couper le son" : "Activer le son"}">${icone(on ? "son" : "muet")}</button>`;
+}
+
+function brancherSon() {
+  document.getElementById("son").onclick = () => {
+    basculerSon();
+    document.getElementById("son").outerHTML = boutonSon();
+    brancherSon();
+    document.getElementById("son").focus();
+  };
+}
+
+// ---------- Navigation ----------
+// Le bouton « retour » du téléphone ferme l'app s'il n'y a rien dans l'historique. Tout écran
+// autre que l'accueil y ajoute donc une entrée (une seule) ; « retour » ramène à l'accueil, ou au
+// parcours si on quitte une leçon de module.
+function entrerEcran() {
+  if (!history.state?.ecran) history.pushState({ ecran: true }, "");
+}
+
+function versAccueil() {
+  if (history.state?.ecran) history.back(); // déclenche popstate, qui affiche l'accueil
+  else accueil();
+}
+
+const confirmerSortie = () => confirm("Quitter la leçon ? Les réponses déjà données sont gardées.");
+
+function sortirDeSeance() {
+  const module = seance?.module;
+  seance = null;
+  if (module) parcours(module);
+  else versAccueil();
+}
+
+window.addEventListener("popstate", () => {
+  if (examen) {
+    if (!confirmerAbandon()) return entrerEcran();
+    abandonnerExamen();
+    return accueil();
+  }
+  if (!seance) return accueil();
+  if (!confirmerSortie()) return entrerEcran(); // on reste : l'entrée consommée est remise
+  sortirDeSeance();
+});
+
 // ---------- Accueil ----------
+function motDAccueil(serie, obj, dues) {
+  if (serie && M.gelsNecessaires(progression.serie, aujourdhui())) return "Ta série est protégée par un gel. Une leçon et elle repart !";
+  if (obj.atteint) return "Objectif du jour atteint. Le reste, c'est du bonus !";
+  if (obj.fait) return `Encore ${obj.objectif - obj.fait} XP et l'objectif du jour est atteint.`;
+  if (dues) return `${pluriel(dues, "carte")} à revoir aujourd'hui. On s'y met ?`;
+  return serie ? "Prêt pour la leçon du jour ?" : "Une première leçon pour lancer la série ?";
+}
+
 function accueil() {
   const j = aujourdhui();
   const serie = M.serieActuelle(progression, j);
@@ -35,37 +107,42 @@ function accueil() {
     const badge = r.dues ? `<span class="badge">${r.dues} à revoir</span>`
       : r.neuves ? `<span class="badge">${pluriel(r.neuves, "nouvelle")}</span>`
       : `<span class="badge vide">à jour</span>`;
-    return `<li><button class="module" data-module="${echapper(m.id)}">
+    return `<li><button class="module" data-module="${echapper(m.id)}" style="${teinte(m.id)}">
+      <span class="tuile">${iconeModule(m.id, 28)}</span>
       <span class="nom">${echapper(nomModule(m.id))}</span>${badge}
-      <span class="detail">${r.acquises} acquises · ${r.vues} vues sur ${r.total}</span>
+      <span class="detail">${r.vues}/${r.total} vues · ${r.acquises} acquises</span>
       <span class="jauge"><i style="width:${pct(r.acquises, r.total)}%"></i></span>
     </button></li>`;
   }).join("");
 
   h(`
-    <header class="entete">
-      <h1>DevOps Drill</h1>
-      <span class="discret">${donnees.cartes.length} cartes</span>
-    </header>
+    <header class="entete"><h1>DevOps Drill</h1><span class="actions"><button class="rond" id="succes" aria-label="Succès">${icone("trophee", 26)}</button>${boutonSon()}</span></header>
     <section class="compteurs" aria-label="Ta progression">
-      <div class="compteur"><b>${serie} j</b><span>série (record ${progression.serie.record} j)</span></div>
-      <div class="compteur"><b>${obj.fait} / ${obj.objectif} XP</b><span>objectif du jour${obj.atteint ? " atteint" : ""}</span>
+      <div class="compteur serie ${serie ? "" : "eteinte"}">${icone("flamme", 34)}<div><b>${serie} j</b><span>record ${progression.serie.record} j</span></div>
+        <span class="gels" aria-label="${pluriel(progression.serie.gels ?? 0, "gel")} de série">${icone("flocon", 20)} ${progression.serie.gels ?? 0} / ${M.GELS_MAX}</span></div>
+      <div class="compteur xp">${icone("eclair", 34)}<div><b>${obj.fait} / ${obj.objectif}</b><span>XP du jour</span></div>
         <div class="jauge ${obj.atteint ? "ok" : ""}"><i style="width:${Math.min(100, pct(obj.fait, obj.objectif))}%"></i></div></div>
     </section>
-    <button class="bouton principal" id="lecon-jour" ${tout.length ? "" : "disabled"}>
-      ${tout.length ? `Leçon du jour · ${duesTotal ? pluriel(duesTotal, "carte") + " à revoir" : "nouvelles cartes"}` : "Tout est à jour, reviens demain"}
+    ${bulle(obj.atteint ? "content" : "neutre", motDAccueil(serie, obj, duesTotal))}
+    <button class="bouton principal grand" id="lecon-jour" ${tout.length ? "" : "disabled"}>
+      ${tout.length ? `${icone("jouer")} Leçon du jour` : "Tout est à jour, reviens demain"}
     </button>
+    ${donnees.competences?.length ? `<button class="bouton" id="examen">${icone("micro")} Examen blanc RNCP</button>` : ""}
     <h2>Modules</h2>
     <ul class="modules">${modules}</ul>
     <footer class="discret">
-      <p>Les cartes viennent de mes notes de formation. <a href="${SITE}" target="_blank" rel="noopener">Le site des cours</a></p>
+      <p>${donnees.cartes.length} cartes. Elles viennent de mes notes de formation. <a href="${SITE}" target="_blank" rel="noopener">Le site des cours</a></p>
       <p><button class="lien-bouton" id="exporter">Exporter ma progression</button> ·
          <button class="lien-bouton" id="importer">Importer</button>
          <input type="file" id="fichier" accept="application/json" hidden></p>
     </footer>`);
 
+  brancherSon();
   document.getElementById("lecon-jour").onclick = () => demarrer(null);
-  app.querySelectorAll(".module").forEach((b) => { b.onclick = () => demarrer(b.dataset.module); });
+  app.querySelectorAll(".module").forEach((b) => { b.onclick = () => parcours(b.dataset.module); });
+  document.getElementById("succes").onclick = succes;
+  const boutonExamen = document.getElementById("examen");
+  if (boutonExamen) boutonExamen.onclick = departExamen;
   document.getElementById("exporter").onclick = exporter;
   document.getElementById("importer").onclick = () => document.getElementById("fichier").click();
   document.getElementById("fichier").onchange = importer;
@@ -91,6 +168,29 @@ async function importer(e) {
   accueil();
 }
 
+// ---------- Parcours d'un module, succès ----------
+function parcours(module) {
+  entrerEcran();
+  const j = aujourdhui();
+  const etapes = P.etatDuParcours(P.etapesDuModule(donnees.cartes, module), progression, j);
+  h(vueParcours({ module, nom: nomModule(module), etapes, dues: M.resumeModule(donnees.cartes, progression, j, module).dues }));
+  document.getElementById("retour").onclick = versAccueil;
+  const reviser = document.getElementById("reviser");
+  if (reviser) reviser.onclick = () => demarrer(module);
+  app.querySelectorAll(".noeud").forEach((b) => { b.onclick = () => demarrerEtape(module, etapes[b.dataset.etape]); });
+  if (etapes.findIndex((e) => e.statut === "en-cours") > 2) app.querySelector(".etape.en-cours").scrollIntoView({ block: "center" });
+}
+
+function succes() {
+  entrerEcran();
+  const serie = M.serieActuelle(progression, aujourdhui());
+  h(vueSucces({
+    badges: R.listerBadges(donnees, progression), serie, record: progression.serie.record,
+    gels: progression.serie.gels ?? 0, gelsMax: M.GELS_MAX, paliers: R.PALIERS, prochain: R.prochainPalier(serie),
+  }));
+  document.getElementById("retour").onclick = versAccueil;
+}
+
 // ---------- Séance ----------
 // file : cartes à présenter. Une carte ratée revient une fois en fin de séance (sans recompter
 // dans SM-2 ni dans l'XP) : on ne quitte pas une leçon sur une erreur.
@@ -98,19 +198,34 @@ let seance = null;
 
 function demarrer(module) {
   const lecon = M.composerLecon(donnees.cartes, progression, aujourdhui(), { module });
-  if (!lecon.length) { alert("Rien à réviser dans ce module aujourd'hui."); return; }
+  if (!lecon.length) { alert("Rien à réviser aujourd'hui."); return; }
+  lancer(lecon, module);
+}
+
+// Étape : ses cartes dues et nouvelles, toutes d'un coup (10 au plus). S'il n'y en a pas, on
+// peut la refaire en entraînement : rien n'est enregistré, car réviser avant la date prévue
+// allongerait les intervalles sans preuve que la carte tient dans le temps.
+function demarrerEtape(module, etape) {
+  const lecon = M.composerLecon(etape.cartes, progression, aujourdhui(), { taille: P.TAILLE_ETAPE, nouvelles: P.TAILLE_ETAPE });
+  lancer(lecon.length ? lecon : etape.cartes, module, !lecon.length);
+}
+
+function lancer(lecon, module, entrainement = false) {
+  entrerEcran();
   seance = {
+    entrainement,
     module,
     file: lecon.map((c) => ({ carte: c, exercice: M.choisirExercice(c, progression.cartes[c.id]), premiere: true })),
-    position: 0, justes: 0, ratees: 0, xpDebut: progression.xp.total,
+    position: 0, justes: 0, ratees: 0, daffilee: 0, xpDebut: progression.xp.total,
   };
+  jouer("appui");
   afficherCarte();
 }
 
 function enteteSeance() {
   const { position, file } = seance;
   return `<div class="barre-seance">
-    <button class="quitter" id="quitter" aria-label="Quitter la leçon">×</button>
+    <button class="quitter" id="quitter" aria-label="Quitter la leçon">${icone("fermer")}</button>
     <div class="jauge"><i style="width:${pct(position, file.length)}%"></i></div>
     <span class="discret">${position + 1}/${file.length}</span>
   </div>`;
@@ -119,7 +234,8 @@ function enteteSeance() {
 function blocCarte(item, avecReponse = false) {
   const c = item.carte;
   const ctx = [nomModule(c.module), c.theme].filter(Boolean).map(echapper).join(" · ");
-  return `<article class="carte">
+  return `<article class="carte avec-mascotte">
+    <span class="perchoir">${mascotte(avecReponse ? "content" : "pense", 72)}</span>
     <span class="contexte">${ctx}${item.premiere ? "" : " · à retenter"}</span>
     <div class="question md">${rendre(c.question)}</div>
     ${avecReponse ? `<div class="reponse md">${rendre(c.reponse)}</div>` : ""}
@@ -136,7 +252,7 @@ function afficherCarte() {
 
 function brancherQuitter() {
   document.getElementById("quitter").onclick = () => {
-    if (confirm("Quitter la leçon ? Les réponses déjà données sont gardées.")) { seance = null; accueil(); }
+    if (confirmerSortie()) sortirDeSeance();
   };
 }
 
@@ -145,6 +261,7 @@ function flashcard(item) {
     <button class="bouton principal" id="voir">Voir la réponse</button>`);
   brancherQuitter();
   document.getElementById("voir").onclick = () => {
+    jouer("appui");
     h(`${enteteSeance()}${blocCarte(item, true)}<div class="pousse"></div>
       <p class="discret" style="text-align:center;margin:0">Tu la savais ?</p>
       <div class="rangee notes">
@@ -153,7 +270,11 @@ function flashcard(item) {
         <button class="bouton ok" data-q="${M.NOTES.savais}">Je savais</button>
       </div>`);
     brancherQuitter();
-    app.querySelectorAll(".notes .bouton").forEach((b) => { b.onclick = () => repondre(item, Number(b.dataset.q)); });
+    app.querySelectorAll(".notes .bouton").forEach((b) => { b.onclick = () => {
+      const q = Number(b.dataset.q);
+      jouer(q === M.NOTES.savais ? "juste" : q === M.NOTES.hesitant ? "moyen" : "faux");
+      repondre(item, q);
+    }; });
   };
 }
 
@@ -202,14 +323,20 @@ function saisie(item) {
 
 function verdict(item, juste, montrerReponse, ia = false) {
   const lien = `<a href="${echapper(item.carte.cours)}" target="_blank" rel="noopener">Revoir le cours</a>`;
+  // 3, 6, 9… bonnes réponses de suite : petite fête
+  const suite = juste ? seance.daffilee + 1 : 0;
+  const fete = suite > 0 && suite % 3 === 0;
+  jouer(juste ? "juste" : "faux");
+  if (fete) confettis();
+  app.querySelector(".perchoir").innerHTML = mascotte(fete ? "fete" : juste ? "content" : "rate", 72);
   document.getElementById("suite").outerHTML = `
     <div class="verdict ${juste ? "ok" : "ko"}">
-      <strong>${juste ? "Juste !" : "Pas tout à fait."}</strong>
+      <strong>${icone(juste ? "juste" : "faux", 28)} ${juste ? "Juste." : "À revoir."} ${fete ? `${suite} d'affilée !` : auHasard(juste ? MOTS.juste : MOTS.faux)}</strong>
       ${!juste || montrerReponse ? `<div class="md">${ia ? "<span class=\"discret\">Dans ta note :</span>" : ""}${rendre(item.carte.reponse)}</div>` : ""}
       ${ia ? `<span class="discret mention-ia">QCM généré par IA locale (${echapper(item.carte.qcm.ia)}) : la note fait foi.</span>` : ""}
       ${juste ? "" : `<span class="discret">${lien}</span>`}
     </div>
-    <button class="bouton principal" id="continuer">Continuer</button>`;
+    <button class="bouton principal ${juste ? "vert" : ""}" id="continuer">Continuer</button>`;
   const bouton = document.getElementById("continuer");
   bouton.focus();
   bouton.onclick = () => repondre(item, juste ? M.NOTES.juste : M.NOTES.faux);
@@ -217,11 +344,14 @@ function verdict(item, juste, montrerReponse, ia = false) {
 
 function repondre(item, q) {
   if (item.premiere) {
-    progression = M.enregistrerReponse(progression, item.carte.id, q, aujourdhui());
-    sauver();
+    if (!seance.entrainement) {
+      progression = M.enregistrerReponse(progression, item.carte.id, q, aujourdhui());
+      sauver();
+    }
     if (q >= 3) seance.justes += 1; else seance.ratees += 1;
   }
-  if (q < 3) seance.file.push({ ...item, premiere: false });
+  seance.daffilee = q >= 3 ? seance.daffilee + 1 : 0;
+  if (q < 3 && item.premiere) seance.file.push({ ...item, premiere: false });
   seance.position += 1;
   if (seance.position < seance.file.length) afficherCarte();
   else fin();
@@ -230,7 +360,12 @@ function repondre(item, q) {
 // ---------- Fin ----------
 function fin() {
   const j = aujourdhui();
-  progression = M.terminerLecon(progression, j);
+  const avant = progression;
+  const { module, entrainement } = seance;
+  if (!entrainement) progression = M.terminerLecon(progression, j);
+  const attribution = R.attribuerBadges(donnees, progression, j);
+  progression = attribution.progression;
+  const nouveautes = annoncer(R.nouveautesSerie(avant, progression), attribution.nouveaux);
   sauver();
   const gain = progression.xp.total - seance.xpDebut;
   const obj = M.objectifDuJour(progression, j);
@@ -243,20 +378,146 @@ function fin() {
       <p class="discret">Vidéos YouTube : il faut une connexion.</p>
     </section>` : "";
   h(`<section class="carte fin">
-      <div class="gros" aria-hidden="true">✓</div>
-      <h1>Leçon terminée</h1>
+      ${mascotte("fete", 150)}
+      <h1>${entrainement ? "Entraînement terminé !" : seance.ratees ? "Leçon terminée !" : "Sans faute !"}</h1>
       <div class="bilan">
-        <div class="compteur"><b>+${gain}</b><span>XP</span></div>
-        <div class="compteur"><b>${pct(seance.justes, total)} %</b><span>justes</span></div>
-        <div class="compteur"><b>${M.serieActuelle(progression, j)} j</b><span>série</span></div>
+        <div class="compteur xp">${icone("eclair", 30)}<b id="gain">+${gain}</b><span>XP</span></div>
+        <div class="compteur justes">${icone("cible", 30)}<b>${pct(seance.justes, total)} %</b><span>justes</span></div>
+        <div class="compteur serie">${icone("flamme", 30)}<b>${M.serieActuelle(progression, j)} j</b><span>série</span></div>
       </div>
-      <p class="discret">${obj.atteint ? "Objectif du jour atteint." : `Encore ${obj.objectif - obj.fait} XP pour l'objectif du jour.`}</p>
+      <p class="discret">${entrainement ? "Étape déjà apprise : pas d'XP, et tes dates de révision ne bougent pas." : obj.atteint ? "Objectif du jour atteint." : `Encore ${obj.objectif - obj.fait} XP pour l'objectif du jour.`}</p>
     </section>
+    ${nouveautes}
     ${plusLoin}
     <div class="pousse"></div>
-    <button class="bouton principal" id="retour">Retour à l'accueil</button>`);
+    <button class="bouton principal" id="retour">Continuer</button>`);
   seance = null;
-  document.getElementById("retour").onclick = accueil;
+  jouer("fin");
+  confettis(true);
+  compterJusqua(document.getElementById("gain"), gain);
+  document.getElementById("retour").onclick = () => (module ? parcours(module) : versAccueil());
+}
+
+// Bandeaux de l'écran de fin : ce qui vient d'être gagné.
+function annoncer({ palier, gelGagne, gelsUtilises }, badges) {
+  const lignes = [
+    gelsUtilises && ["flocon", `Série sauvée : ${pluriel(gelsUtilises, "gel")} utilisé${gelsUtilises > 1 ? "s" : ""}`],
+    palier && ["flamme", `Palier atteint : ${palier} jours de suite !`],
+    gelGagne && ["flocon", "Gel de série gagné"],
+    ...badges.map((b) => [b.genre === "competence" ? "diplome" : "trophee", `Badge : ${b.nom}`]),
+  ].filter(Boolean);
+  return lignes.length ? `<ul class="gains">${lignes.map(([i, t]) => `<li>${icone(i, 30)}<b>${echapper(t)}</b></li>`).join("")}</ul>` : "";
+}
+
+// ---------- Examen blanc ----------
+// L'examen en cours est sauvé à chaque réponse. L'heure de fin ne bouge jamais : quitter l'app
+// ne met pas le chrono en pause.
+let examen = null;
+let minuterie = null;
+const carteDe = (id) => donnees.cartes.find((c) => c.id === id);
+const confirmerAbandon = () => confirm("Abandonner l'examen ? Il ne sera pas enregistré.");
+
+function garderExamen(e) {
+  examen = e;
+  try { S.sauverExamenEnCours(e); } catch { /* pas de reprise possible, l'examen continue */ }
+}
+
+function abandonnerExamen() {
+  clearInterval(minuterie);
+  garderExamen(null);
+}
+
+function departExamen() {
+  entrerEcran();
+  const enCours = S.chargerExamenEnCours();
+  // une carte a pu disparaître des notes entre-temps : l'examen ne peut plus être repris
+  const valable = enCours?.questions.every((q) => carteDe(q.id));
+  if (enCours && !valable) garderExamen(null);
+  if (valable && X.estTermine(enCours, Date.now())) { examen = enCours; return finirExamen(); } // fini pendant l'absence
+  const historique = (progression.examens ?? []).map((e, index) => ({ index, jour: e.jour, ...X.faireBilan(e, donnees.competences) })).reverse();
+  h(vueDepart({
+    nb: X.NB_QUESTIONS, minutes: X.DUREE_MS / 60000, historique, reste: valable ? X.tempsRestant(enCours, Date.now()) : 0,
+  }));
+  document.getElementById("retour").onclick = versAccueil;
+  document.getElementById("commencer").onclick = () => {
+    jouer("appui");
+    garderExamen(valable ? enCours : X.creerExamen(donnees.cartes, Date.now(), { recentes: X.cartesDejaPosees(progression) }));
+    minuterie = setInterval(battre, 500);
+    questionExamen();
+  };
+  app.querySelectorAll("[data-examen]").forEach((b) => { b.onclick = () => bilanExamen(Number(b.dataset.examen)); });
+}
+
+function battre() {
+  if (!examen) return clearInterval(minuterie);
+  if (X.estTermine(examen, Date.now())) return finirExamen();
+  const reste = X.tempsRestant(examen, Date.now());
+  const chrono = document.getElementById("chrono");
+  if (!chrono) return;
+  chrono.textContent = X.formaterTemps(reste);
+  chrono.classList.toggle("court", reste < 5 * 60 * 1000);
+}
+
+function questionExamen(reponse = false) {
+  if (X.estTermine(examen, Date.now())) return finirExamen();
+  const index = X.questionSuivante(examen);
+  const q = examen.questions[index];
+  h(vueQuestion({
+    carte: carteDe(q.id), competence: donnees.competences.find((c) => c.cp === q.cp),
+    numero: index + 1, total: examen.questions.length, reponse,
+  }));
+  battre();
+  document.getElementById("quitter").onclick = () => { if (confirmerAbandon()) { abandonnerExamen(); versAccueil(); } };
+  if (!reponse) {
+    document.getElementById("voir").onclick = () => { jouer("appui"); questionExamen(true); };
+    return;
+  }
+  app.querySelectorAll("[data-note]").forEach((b) => {
+    b.onclick = () => {
+      jouer("appui"); // même son pour les trois notes : devant un jury, pas de verdict immédiat
+      garderExamen(X.noterQuestion(examen, index, Number(b.dataset.note), Date.now()));
+      questionExamen();
+    };
+  });
+}
+
+function finirExamen() {
+  clearInterval(minuterie);
+  const fini = examen;
+  const j = aujourdhui();
+  const avant = progression;
+  garderExamen(null);
+  progression = X.enregistrerExamen(progression, fini, j, Date.now());
+  if (progression === avant) { // aucune réponse : rien à montrer
+    alert("Temps écoulé, sans aucune réponse : l'examen n'est pas enregistré.");
+    return departExamen();
+  }
+  progression = M.terminerLecon(progression, j);
+  const attribution = R.attribuerBadges(donnees, progression, j);
+  progression = attribution.progression;
+  sauver();
+  bilanExamen(progression.examens.length - 1, annoncer(R.nouveautesSerie(avant, progression), attribution.nouveaux));
+  jouer("fin");
+  if (X.faireBilan(fini, donnees.competences).score >= 50) confettis(true);
+}
+
+function bilanExamen(index, gains = "") {
+  const e = progression.examens[index];
+  const precedent = index > 0 ? X.faireBilan(progression.examens[index - 1], donnees.competences).score : null;
+  h(vueBilan({ examen: e, bilan: X.faireBilan(e, donnees.competences), carteDe, precedent, gains }));
+  document.getElementById("retour").onclick = departExamen;
+}
+
+// Le nombre d'XP défile de 0 à n (sauf si l'appareil demande moins d'animations).
+function compterJusqua(element, n, duree = 700) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const debut = performance.now();
+  const image = (t) => {
+    const part = Math.min(1, (t - debut) / duree);
+    element.textContent = `+${Math.round(n * part)}`;
+    if (part < 1 && element.isConnected) requestAnimationFrame(image);
+  };
+  requestAnimationFrame(image);
 }
 
 // ---------- Démarrage ----------
@@ -268,6 +529,7 @@ try {
   const r = await fetch("cartes.json", { cache: "no-cache" });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   donnees = await r.json();
+  history.replaceState(null, ""); // une page rechargée repart de l'accueil
   accueil();
 } catch (e) {
   h(`<h1>DevOps Drill</h1><p>Impossible de charger les cartes (${echapper(String(e.message))}).</p>`);

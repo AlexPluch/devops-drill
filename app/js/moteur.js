@@ -15,6 +15,8 @@ export const NOUVELLES_PAR_LECON = 6;
 export const XP_BONNE = 10;
 export const XP_RATEE = 2;
 export const OBJECTIF_XP_DEFAUT = 50;
+export const GELS_MAX = 2;
+export const JOURS_PAR_GEL = 7; // un gel gagné à chaque multiple de 7 jours de série
 
 // ---------- Dates (jours locaux, pas d'heure : une carte est « due » un jour donné) ----------
 
@@ -75,7 +77,7 @@ export function progressionVide() {
   return {
     version: VERSION_PROGRESSION,
     cartes: {}, // id → état SM-2
-    serie: { jours: 0, record: 0, dernier: null },
+    serie: { jours: 0, record: 0, dernier: null, gels: 0 },
     xp: { total: 0, parJour: {} },
     objectifXp: OBJECTIF_XP_DEFAUT,
   };
@@ -124,7 +126,7 @@ export function choisirExercice(carte, etat) {
 
 const estCode = (r) => /^`[^`]+`\s*[.;]?$/.test(r);
 
-function melanger(liste, alea) {
+export function melanger(liste, alea) {
   const t = [...liste];
   for (let i = t.length - 1; i > 0; i--) {
     const j = Math.floor(alea() * (i + 1));
@@ -213,21 +215,36 @@ export function enregistrerReponse(progression, carteId, q, aujourdhui) {
 
 // À la fin d'une leçon : la série continue si la dernière leçon date d'hier, reste égale si
 // elle date d'aujourd'hui, repart à 1 sinon.
+// Gel de série : chaque jour manqué consomme un gel, s'il y en a assez pour tout le trou. Les
+// jours gelés ne comptent pas dans la série. « gels » est absent des progressions d'avant : 0.
+export function gelsNecessaires(serie, aujourdhui) {
+  if (!serie.dernier) return 0;
+  return Math.max(0, ecartJours(serie.dernier, aujourdhui) - 1);
+}
+
 export function terminerLecon(progression, aujourdhui) {
   const p = structuredClone(progression);
   const s = p.serie;
   if (s.dernier === aujourdhui) return p;
-  s.jours = s.dernier && ecartJours(s.dernier, aujourdhui) === 1 ? s.jours + 1 : 1;
+  const manques = gelsNecessaires(s, aujourdhui);
+  const gels = s.gels ?? 0;
+  const continue_ = s.dernier && ecartJours(s.dernier, aujourdhui) >= 1 && manques <= gels;
+  s.gels = continue_ ? gels - manques : gels;
+  s.jours = continue_ ? s.jours + 1 : 1;
+  if (s.jours % JOURS_PAR_GEL === 0 && s.gels < GELS_MAX) {
+    s.gels += 1;
+    s.gelGagneLe = aujourdhui;
+  }
   s.record = Math.max(s.record, s.jours);
   s.dernier = aujourdhui;
   return p;
 }
 
-// Série affichée : si la dernière leçon date d'avant-hier ou plus, elle est perdue.
+// Série affichée : perdue si plus de jours ont été manqués qu'il n'y a de gels.
 export function serieActuelle(progression, aujourdhui) {
-  const { jours, dernier } = progression.serie;
+  const { jours, dernier, gels = 0 } = progression.serie;
   if (!dernier) return 0;
-  return ecartJours(dernier, aujourdhui) <= 1 ? jours : 0;
+  return gelsNecessaires(progression.serie, aujourdhui) <= gels ? jours : 0;
 }
 
 export function objectifDuJour(progression, aujourdhui) {

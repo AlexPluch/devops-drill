@@ -11,12 +11,12 @@ test("le HTML des notes est échappé, jamais exécuté", () => {
 
 test("gras, italique, code en ligne (sans interpréter ** dans le code)", () => {
   assert.equal(rendreLigne("**ACID** et *atomicité* : `a**b`"),
-    "<strong>ACID</strong> et <em>atomicité</em> : <code>a**b</code>");
+    "<strong>ACID</strong> et <em>atomicité</em>\u00a0: <code>a**b</code>");
 });
 
 test("listes, blocs de code et paragraphes", () => {
   const r = rendre("Deux étapes :\n- build\n- push\n\n```bash\ndocker ps -a\n```");
-  assert.equal(r, "<p>Deux étapes :</p><ul><li>build</li><li>push</li></ul><pre><code>docker ps -a</code></pre>");
+  assert.equal(r, "<p>Deux étapes\u00a0:</p><ul><li>build</li><li>push</li></ul><pre><code>docker ps -a</code></pre>");
 });
 
 test("liens http(s) seulement", () => {
