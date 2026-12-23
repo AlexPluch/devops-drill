@@ -1,0 +1,58 @@
+# Compétences du titre RNCP 6 DevOps, et règles qui rattachent chaque carte à l'une d'elles.
+# Lu par extraire.py ; sert au mode examen (tirage équilibré, score par compétence).
+#
+# 1. Compétences :  CP | numéro | activité type | intitulé
+# 2. Règles     :  nom exact du module | motif | numéro de CP
+#    - la PREMIÈRE règle du module qui correspond gagne : du plus précis au plus général ;
+#    - motif = expression régulière (casse ignorée) cherchée dans « note > thème » ;
+#      avec le préfixe « q: », cherchée dans le texte de la question ;
+#    - « * » = toutes les cartes restantes du module ;
+#    - séparateur « | » entouré d'espaces ; dans un motif, écrire a|b sans espaces ;
+#    - \b = limite de mot : sans elle, « RDS » correspond aussi à « FlashcaRDS ».
+
+CP | 1 | 1 | Automatiser la création de serveurs à l'aide de scripts
+CP | 2 | 1 | Automatiser le déploiement d'une infrastructure
+CP | 3 | 1 | Sécuriser l'infrastructure
+CP | 4 | 1 | Mettre l'infrastructure en production dans le cloud
+CP | 5 | 2 | Préparer un environnement de test
+CP | 6 | 2 | Gérer le stockage des données
+CP | 7 | 2 | Gérer des containers
+CP | 8 | 2 | Automatiser la mise en production d'une application avec une plateforme
+CP | 9 | 3 | Définir et mettre en place des statistiques de services
+CP | 10 | 3 | Exploiter une solution de supervision
+CP | 11 | 3 | Échanger sur des réseaux professionnels, éventuellement en anglais
+
+01 - Terminal & scripting | > Droits & sécurité$ | 3
+01 - Terminal & scripting | q:\bdroits\b | 3
+01 - Terminal & scripting | * | 1
+
+02 - Git | * | 8
+
+03 - Python | * | 1
+
+04 - Réseau | q:SSH|\bclés?\b|firewall | 3
+04 - Réseau | * | 2
+
+05 - Backend | * | 6
+
+07 - Docker | * | 7
+
+# Haute disponibilité et répartition de charge : mise en production ; le reste : conteneurs.
+08 - Kubernetes | q:haute disponibilité|redondance|réplication|tolérance|répartition|load balancer|cluster de serveurs|cluster \(déf | 4
+08 - Kubernetes | * | 7
+
+10 - CI-CD | Hadolint | 7
+10 - CI-CD | Sécurité|\bSCA\b | 3
+10 - CI-CD | Jest|Cypress|Tests|Qualité|Shift Left|Node, NVM | 5
+10 - CI-CD | * | 8
+
+# Supervision : mesurer (métriques, logs) = CP 9 ; alerter et réagir (alarmes) = CP 10.
+11 - AWS | q:politique|Auto Scaling | 4
+11 - AWS | q:alarme|être prévenu|bénéfices du monitoring | 10
+11 - AWS | q:métrique|CloudWatch|log stream|surveillance de base | 9
+11 - AWS | q:dimension | 9
+11 - AWS | IAM|responsabilité partagée | 3
+11 - AWS | Conteneurs | 7
+11 - AWS | Stockage|Storage|S3|Bases de données|Databases|\bRDS\b|DynamoDB | 6
+11 - AWS | EC2$|VPC | 2
+11 - AWS | * | 4

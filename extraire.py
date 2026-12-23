@@ -14,6 +14,7 @@ Formats reconnus :
   3. tableau dont l'en-tête a une colonne « Question » et une colonne « Réponse ».
 Sécurité : le masquage et le scan viennent de ../devops-notes-site/sync.py (même règles que
 le site). Une carte où il reste un motif sensible après masquage est écartée.
+Compétence RNCP d'une carte (champ « cp », pour le mode examen) : règles de competences.txt.
 Identifiant d'une carte : empreinte de son module et de sa question, stable d'une extraction
 à l'autre, pour que la progression enregistrée dans l'app survive aux mises à jour.
 """
@@ -30,6 +31,7 @@ ICI = Path(__file__).resolve().parent
 SORTIE = ICI / "app" / "cartes.json"
 SYNC = ICI.parent / "devops-notes-site" / "sync.py"
 SITE = "https://alexpluch.github.io/devops-notes-site/"
+COMPETENCES = ICI / "competences.txt"
 
 
 def charger_sync():
@@ -70,6 +72,48 @@ def ajouter_qcm_ia(cartes):
             c["types"].append("qcm")
         ajoutes += 1
     return ajoutes, perimes
+
+
+def charger_competences(chemin=COMPETENCES):
+    """Lit competences.txt. Retourne (compétences, règles) ; arrêt si une ligne est invalide :
+    une règle ignorée en silence fausserait les scores de l'examen."""
+    competences, regles = {}, []
+    for n, ligne in enumerate(chemin.read_text(encoding="utf-8").splitlines(), 1):
+        if not ligne.strip() or ligne.startswith("#"):
+            continue
+        champs = [c.strip() for c in ligne.split(" | ")]
+        try:
+            if champs[0] == "CP":
+                _, num, at, nom = champs
+                competences[int(num)] = {"cp": int(num), "at": int(at), "nom": nom}
+                continue
+            module, motif, cp = champs
+            sur_question = motif.startswith("q:")
+            texte = motif.removeprefix("q:")
+            regles.append({"ligne": n, "module": module, "sur_question": sur_question,
+                           "motif": None if texte == "*" else re.compile(texte, re.I),
+                           "cp": int(cp), "cartes": 0})
+        except (ValueError, re.error) as e:
+            sys.exit(f"{chemin.name}:{n} : ligne invalide ({e})")
+    for r in regles:
+        if r["cp"] not in competences:
+            sys.exit(f"{chemin.name}:{r['ligne']} : compétence {r['cp']} non déclarée")
+    return competences, regles
+
+
+def competence_de(carte, regles):
+    """Numéro de CP de la carte : première règle de son module qui correspond, sinon None."""
+    contexte = f"{carte['source'].rsplit('/', 1)[-1]} > {carte['theme'] or ''}"
+    for r in regles:
+        if r["module"] != carte["module"]:
+            continue
+        cible = carte["question"] if r["sur_question"] else contexte
+        if r["motif"] is None or r["motif"].search(cible):
+            r["cartes"] += 1
+            return r["cp"]
+    return None
+
+
 SOURCE = sync.SOURCE
 
 TITRE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
@@ -230,6 +274,10 @@ def main():
 
     qcm_ia, qcm_perimes = ajouter_qcm_ia(cartes)
 
+    competences, regles = charger_competences()
+    for c in cartes:
+        c["cp"] = competence_de(c, regles)
+
     modules = {}
     for c in cartes:
         m = modules.setdefault(c["module"], {"id": c["module"], "nom": c["module"].partition(" - ")[2],
@@ -252,6 +300,20 @@ def main():
     print("  cartes  qcm  saisie  module")
     for m in sorted(modules.values(), key=lambda m: m["id"]):
         print(f"  {m['cartes']:6} {m['qcm']:4} {m['saisie']:7}  {m['id']}")
+    print("\n== Par compétence RNCP (competences.txt)")
+    for cp, comp in sorted(competences.items()):
+        miennes = [c for c in cartes if c["cp"] == cp]
+        print(f"  {len(miennes):6}  AT{comp['at']} CP{cp:<2} {comp['nom']}")
+        if args.detail:
+            for c in miennes[::max(1, len(miennes) // 5)][:5]:
+                print(f"            {c['module'][:2]} · {' '.join(c['question'].split())[:90]}")
+    sans_cp = [c for c in cartes if c["cp"] is None]
+    if sans_cp:
+        print(f"  {len(sans_cp):6}  sans compétence (exclues de l'examen) : "
+              + ", ".join(sorted({c["module"] for c in sans_cp})))
+    for r in regles:
+        if not r["cartes"]:
+            print(f"  Attention : {COMPETENCES.name}:{r['ligne']} ne correspond à aucune carte")
     print(f"\n== Vidéos pour aller plus loin : {sum(len(m['videos']) for m in modules.values())} liens"
           f" sur {sum(1 for m in modules.values() if m['videos'])} modules (liens-videos.txt du site)")
     print(f"\n== QCM générés par IA locale (qcm_ia.py) : {qcm_ia} ajoutés"
@@ -281,6 +343,7 @@ def main():
     donnees = {
         "genere": datetime.now().isoformat(timespec="seconds"),
         "modules": sorted(modules.values(), key=lambda m: m["id"]),
+        "competences": [competences[k] for k in sorted(competences)],
         "cartes": cartes,
     }
     SORTIE.write_text(json.dumps(donnees, ensure_ascii=False, indent=1), encoding="utf-8")
