@@ -9,7 +9,7 @@ jours, objectif d'XP, répétition espacée (SM-2).
 
 ## Fonctionnement
 
-- `extraire.py` (Python stdlib) lit les quiz du coffre Obsidian (3 formats : flashcards,
+- `extraire.py` (Python stdlib) lit les quiz de mes notes de formation (3 formats : flashcards,
   questions repliées, tableaux), masque les valeurs personnelles et écrit `app/cartes.json`.
 - `app/` : HTML, CSS et JavaScript sans framework ni build.
   - `js/moteur.js` : SM-2, composition des leçons, QCM, saisie de commandes, série, XP.

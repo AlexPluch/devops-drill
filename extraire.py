@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""extraire.py : transforme les quiz et flashcards du coffre Obsidian en app/cartes.json.
+"""extraire.py : transforme les quiz et flashcards des notes de formation en app/cartes.json.
 
 Usage :
   python3 extraire.py            simulation (par défaut) : rapport, rien n'est écrit
@@ -7,7 +7,8 @@ Usage :
   python3 extraire.py --detail   ajoute des exemples de cartes et la liste des rejets
 
 Sources : les notes des dossiers « NN - Module/Quizz/ » et les notes « Quizz*.md » de Récap/,
-dans le coffre puis dans quiz/ (quiz écrits pour l'app, sans cours correspondant dans le coffre).
+dans ../la-capsule-devops/files/notes (SOURCE de sync.py) puis dans quiz/ (quiz écrits pour
+l'app, sans cours correspondant dans les notes).
 Une ligne « Source : https://… » sous un titre remplace le lien du cours pour la section.
 Formats reconnus :
   1. flashcard (plugin Spaced Repetition) : lignes de question, une ligne « ? », lignes de
@@ -140,7 +141,7 @@ def slug_module(module):
 
 
 def sources():
-    """Renvoie [(dossier racine, note)] : le coffre d'abord, puis quiz/."""
+    """Renvoie [(dossier racine, note)] : les notes de formation d'abord, puis quiz/."""
     return [(racine, n) for racine in (SOURCE, QUIZ)
             for n in sorted(racine.glob("*/Quizz/*.md")) + sorted(racine.glob("*/Récap/Quizz*.md"))
             if not n.parts[-3].startswith("00")]

@@ -6,7 +6,7 @@
 #   bash deploy.sh --apply    idem, puis pousse l'app sur la branche gh-pages (force)
 #
 # Étapes :
-#   1. python3 extraire.py --apply : cartes du coffre, masquées, vers app/cartes.json
+#   1. python3 extraire.py --apply : cartes des notes de formation, masquées, vers app/cartes.json
 #      (une carte où il reste un motif sensible est écartée, jamais publiée)
 #   2. npm test : le moteur et le rendu doivent passer
 #   3. copie de app/ dans un dossier jetable (supprimé à la fin) ; VERSION de sw.js remplacée

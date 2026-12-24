@@ -5,7 +5,7 @@ updated: 2026-12-23
 
 # devops-drill
 
-App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, ses visuels ni sa mascotte) : leçons courtes, répétition espacée, série de jours, XP. Les cartes viennent des quiz et flashcards de mon coffre Obsidian (`Formation La Capsule DevOps/*/Quizz/`). Compagnon du site de notes `devops-notes-site`.
+App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, ses visuels ni sa mascotte) : leçons courtes, répétition espacée, série de jours, XP. Les cartes viennent des quiz et flashcards de mes notes (`~/projets/la-capsule-devops/files/notes/*/Quizz/` depuis le 2026-12-24 ; « coffre » plus bas désigne ce dossier). Compagnon du site de notes `devops-notes-site`.
 
 ## État (2026-12-23, fin de soirée) : questions du jury sur mon projet, publié
 - **Module 14 - Mon projet** : 68 cartes sur **Hackatweet** dans `quiz/14 - Mon projet/Quizz/Hackatweet.md`, écrites depuis mes notes du coffre (`11 - AWS/Récap/Hackatweet - *.md`) et le suivi de `la-capsule-devops`. Un thème par compétence (4 à 8 cartes), plus « Présenter le projet » et « Projet professionnel » (sans CP, donc hors examen). Total 1 120 cartes.
