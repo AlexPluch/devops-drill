@@ -7,12 +7,13 @@ import * as S from "./stockage.js";
 import { rendre, rendreLigne, echapper } from "./md.js";
 import * as P from "./parcours.js";
 import * as R from "./recompenses.js";
-import { vueParcours, vueSucces, teinte } from "./ecrans.js";
+import { vueEcheance, vueParcours, vueSucces, teinte } from "./ecrans.js";
 import * as X from "./examen.js";
 import { vueDepart, vueQuestion, vueBilan } from "./vues-examen.js";
 import * as T from "./statistiques.js";
 import { vueTableau, detailJour } from "./vues-stats.js";
 import { fabriquerTrou, tourDeTrou, TROU } from "./trous.js";
+import * as E from "./echeance.js";
 import { chercher } from "./recherche.js";
 import { boutonEcoute, dire, taire } from "./parole.js";
 import { brancherClavier } from "./clavier.js";
@@ -141,6 +142,7 @@ function accueil() {
     <button class="bouton principal grand" id="lecon-jour" ${tout.length ? "" : "disabled"}>
       ${tout.length ? `${icone("jouer")} Leçon du jour` : "Tout est à jour, reviens demain"}
     </button>
+    ${vueEcheance(E.echeance(donnees.cartes, progression, j))}
     ${donnees.competences?.length ? `<button class="bouton" id="examen">${icone("micro")} Examen blanc RNCP</button>` : ""}
     ${faibles >= 3 ? `<button class="bouton" id="faibles">${icone("cible")} Points faibles · ${pluriel(faibles, "carte")}</button>` : ""}
     <div class="titre-action"><h2>Modules</h2><button class="lien-bouton" id="rechercher">${icone("loupe", 20)} Rechercher</button></div>
@@ -154,6 +156,7 @@ function accueil() {
 
   brancherSon();
   brancherBandeaux();
+  brancherEcheance();
   document.getElementById("rechercher").onclick = () => recherche();
   const boutonFaibles = document.getElementById("faibles");
   if (boutonFaibles) boutonFaibles.onclick = demarrerFaibles;
@@ -166,6 +169,21 @@ function accueil() {
   document.getElementById("exporter").onclick = exporter;
   document.getElementById("importer").onclick = () => document.getElementById("fichier").click();
   document.getElementById("fichier").onchange = importer;
+}
+
+// Réglage de la date d'examen, sous la carte « Examen » de l'accueil.
+function brancherEcheance() {
+  const champ = document.getElementById("date-examen");
+  const regler = (date) => { progression = { ...progression, dateExamen: date }; sauver(); accueil(); };
+  document.getElementById("regler-date").onclick = () => {
+    const reglage = document.getElementById("reglage-date");
+    reglage.hidden = !reglage.hidden;
+    document.getElementById("regler-date").setAttribute("aria-expanded", String(!reglage.hidden));
+    if (!reglage.hidden) champ.focus();
+  };
+  document.getElementById("valider-date").onclick = () => { if (E.dateValide(champ.value)) regler(champ.value); };
+  const sans = document.getElementById("sans-date");
+  if (sans) sans.onclick = () => regler(null);
 }
 
 // Messages en haut de l'accueil : nouvelle version, données réparées, rappel d'export.

@@ -65,3 +65,31 @@ export function vueSucces({ badges, serie, record, gels, gelsMax, paliers, proch
     ${groupe("Modules", "Exploré : toutes les cartes vues. Maîtrisé : 80 % acquises.", ["module", "maitrise"])}
     ${groupe("Compétences RNCP", "80 % des cartes de la compétence acquises.", ["competence"])}`;
 }
+
+// Carte « Examen » de l'accueil : jours restants, cartes essentielles vues, leçons à faire.
+export function vueEcheance(e) {
+  const reglage = `<div class="reglage-date" id="reglage-date" hidden>
+      <label for="date-examen">Date de l'examen</label>
+      <div class="rangee"><input class="saisie" type="date" id="date-examen" value="${e.date ?? ""}"><button class="bouton" id="valider-date">Valider</button></div>
+      ${e.date ? `<button class="lien-bouton" id="sans-date">Je n'ai pas d'examen</button>` : ""}
+    </div>`;
+  const bouton = (texte) => `<button class="lien-bouton" id="regler-date" aria-expanded="false" aria-controls="reglage-date">${texte}</button>`;
+  if (!e.date || e.jours < 0) return `<section class="echeance sans-date"><div class="titre-action"><span class="discret">${e.date ? "La date de l'examen est passée." : "Un examen à préparer ?"}</span>${bouton("Choisir une date")}</div>${reglage}</section>`;
+  const s = (n) => (n > 1 ? "s" : "");
+  const titre = e.jours ? `Examen dans ${e.jours} jour${s(e.jours)}` : "C'est aujourd'hui !";
+  const fait = Math.min(e.faites, e.rythme);
+  const conseil = !e.jours ? "Tu as fait le travail. Respire, et parle de ton projet."
+    : e.derniereSemaine ? "Dernière semaine : révise, et fais un entretien éclair par jour."
+    : e.manquera ? `Même à ${e.rythme} leçons par jour, tu n'en verras qu'environ ${e.verra} de plus. Commence par ton projet.`
+    : !e.restantes ? "Toutes les cartes essentielles sont vues. Une leçon par jour les entretient."
+    : fait >= e.rythme ? "Rythme du jour tenu."
+    : `${e.rythme} leçon${s(e.rythme)} par jour pour voir toutes les cartes essentielles à temps.`;
+  return `<section class="carte echeance">
+    <div class="titre-action"><h2>${titre}</h2>${bouton("Modifier")}</div>
+    <div class="ligne-rythme"><span class="points" role="img" aria-label="${fait} leçon${s(fait)} faite${s(fait)} sur ${e.rythme} aujourd'hui">${Array.from({ length: e.rythme }, (_, i) => `<i class="${i < fait ? "fait" : ""}"></i>`).join("")}</span>
+      <span><b>${e.faites} / ${e.rythme}</b> leçon${s(e.rythme)} aujourd'hui</span></div>
+    <div class="jauge"><i style="width:${pct(e.vues, e.total)}%"></i></div>
+    <p class="discret sans-marge">${e.vues} cartes essentielles vues sur ${e.total}. ${conseil}${e.provisoire ? " Date provisoire : règle-la dès que tu la connais." : ""}</p>
+    ${reglage}
+  </section>`;
+}

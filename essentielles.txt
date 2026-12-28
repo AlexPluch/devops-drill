@@ -1,0 +1,60 @@
+# Cartes essentielles : vues en premier dans la leçon du jour, avant les détails d'outils.
+# Lu par extraire.py (champ « essentielle » des cartes). Une carte est retenue dès qu'une règle
+# de son module correspond.
+#
+#   nom exact du module | motif        même syntaxe que competences.txt :
+#   « * » = tout le module ; motif cherché dans « note > thème » ; avec « q: », dans la question ;
+#   séparateur « | » entouré d'espaces, donc a|b sans espaces dans un motif.
+#
+# Choix (2026-12-28), d'après mes notes sur l'examen : les questions portent sur les 11 compétences
+# avec mon projet, et le jury conseille de réviser le basique autant que le complexe. Donc : tout le
+# projet, puis pour chaque compétence les rôles, différences et bonnes pratiques.
+
+# Projet, dont la présentation (30 min) et le projet professionnel (20 min)
+14 - Mon projet | *
+
+# CP 1 : scripts
+01 - Terminal & scripting | Flashcards S1 > Scripting & automatisation$
+01 - Terminal & scripting | q:opérateurs `;`|entre `ps` et `top`
+03 - Python | q:liste et un tuple|entre `for` et|paramètre de fonction|`return`|module `subprocess`|sortie \?|arguments de la ligne|variable d'environnement
+
+# CP 2 : infrastructure et réseau
+04 - Réseau | q:routeur|switch|DHCP|adresse IP|DNS|un port dans|ports courants
+11 - AWS | q:contient une AMI|Reboot ou stop|sous-réseau public|NAT Gateway, et|Security group ou NACL|Haute disponibilité avec EC2
+
+# CP 3 : sécurité
+01 - Terminal & scripting | Flashcards S1 > Droits & sécurité$
+04 - Réseau | q:un firewall|clé publique et clé|plutôt qu'un mot de passe|protéger sa clé
+11 - AWS | q:responsabilité partagée|authentification et autorisation|Utilisateur IAM ou rôle|moindre privilège|utilisateur root
+
+# CP 4 : production dans le cloud
+08 - Kubernetes | q:objectif de la haute|la redondance|la tolérance|un load balancer
+11 - AWS | > Modèles de service$
+11 - AWS | q:modèles de déploiement|avantages du cloud|zone de disponibilité \?|Actif-passif|Scalabilité verticale|composants d'EC2 Auto Scaling \?|types de health checks|sans CDN
+
+# CP 5 : tests
+10 - CI-CD | Flashcards CI-CD > Tests : unitaires
+10 - CI-CD | q:fonctionnel et un test de performance|test end-to-end|garantissent la qualité|test de montée en charge \?|charge ou test de stress|la Quality Gate|qualité du code, et|environnement de test
+
+# CP 6 : données
+06 - Bases de données | > Les familles de bases$|> Sauvegarder et restaurer$
+06 - Bases de données | q:propre utilisateur|une transaction|un index|clé primaire
+11 - AWS | q:trois types de stockage|Que veut dire ACID|Base sur EC2 ou RDS|Multi-AZ ou read
+
+# CP 7 : conteneurs
+07 - Docker | q:Différence entre une image|qu'un Dockerfile|`FROM` et `RUN`|disparaissent-elles|Bind mount|communiquer deux|Docker Compose et quel|`EXPOSE 81`|port 80 du conteneur|cloisonner|dépendances entre
+08 - Kubernetes | q:est-ce que Kubernetes \?|un pod dans|un service dans|un nœud dans|résilience en cas
+10 - CI-CD | q:Hadolint ou Trivy|avant\*\* `COPY app
+11 - AWS | q:VM ou conteneur
+
+# CP 8 : livraison continue
+02 - Git | q:conflits surviennent|`git fetch`|`git revert`|dépôt local et dépôt distant
+10 - CI-CD | Flashcards CI-CD > Notions de base
+10 - CI-CD | q:À quoi servent `stages`|`cache` et `artifacts`|est-ce qu'un GitLab Runner|modes d'exécution d'un runner|merge request / pull|environnement de production|push direct sur une branche|efficacité du déploiement
+09 - Gestion de projet & Agile | > Le cycle DevOps$
+
+# CP 9 et 10 : supervision
+12 - Supervision | > Que mesurer \?$|> SLI, SLO, SLA$|> Alerter$|> Réagir à un incident$
+
+# CP 11 : anglais (épreuve écrite de 30 min)
+13 - Anglais professionnel | > Lire une documentation$|> Étude de document$

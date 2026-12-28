@@ -7,6 +7,13 @@ updated: 2026-12-28
 
 App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, ses visuels ni sa mascotte) : leçons courtes, répétition espacée, série de jours, XP. Les cartes viennent des quiz et flashcards de mes notes (`~/projets/la-capsule-devops/files/notes/*/Quizz/` depuis le 2026-12-24 ; « coffre » plus bas désigne ce dossier). Compagnon du site de notes `devops-notes-site`.
 
+## État (2026-12-28, soir) : objectif avril, publié
+- **Cartes essentielles** (`essentielles.txt`, même syntaxe que `competences.txt`) : 257 cartes sur 1 200, dont les 68 du projet ; 15 à 31 par compétence. La leçon du jour les montre avant les autres.
+- **Carte « Examen dans n jours » sur l'accueil** (`echeance.js`) : essentielles vues, leçons conseillées et faites aujourd'hui. Date réglable, 1er avril 2027 en attendant ; « Je n'ai pas d'examen » cache le tout.
+- Simulation avec le vrai moteur (85 % de bonnes réponses), en suivant le rythme affiché : 257/257 avant le 1er avril.
+- 2 cartes IaaS / PaaS / SaaS (`quiz/11 - AWS/Quizz/Notions de cloud.md`), notion citée par le jury et absente des cartes.
+- 70 tests verts, vérifié dans Chrome headless. **Reste** : essai sur un vrai téléphone.
+
 ## État (2026-12-28) : corriger, varier, compléter, publié
 - **Leçon du jour équilibrée** entre compétences (`equilibrer`, `moteur.js`). Simulation sur 60 jours, 1 leçon par jour : 11 compétences et 14 modules touchés, contre 3 compétences avant.
 - **Progression protégée** (`stockage.js`) : copie de secours à chaque ouverture, restaurée si les données sont abîmées ; texte illisible gardé dans `devops-drill:illisible` ; stockage durable demandé en fin de leçon ; rappel d'export à partir de 30 cartes vues, puis tous les 14 jours.
@@ -14,8 +21,10 @@ App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, 
 - **Texte à trou** (`trous.js`) : environ 360 cartes concernées, corrigées par l'app. **Points faibles** (ratées 2 fois ou plus, pas acquises). **Entretien éclair** : 5 questions, 8 min, 3 sur le projet.
 - **Modules 06 - Bases de données** (42 cartes, CP 6) et **09 - Gestion de projet & Agile** (36 cartes) dans `quiz/`, d'après mes notes. Total 1 198.
 - **Recherche** dans les cartes, **objectif du jour** réglable (30, 50, 100, 150 XP, tableau de bord), **raccourcis clavier** sur PC (Espace, 1 à 4, Échap).
+- En ligne : commit `fffadf0`, VERSION `bdad1ca326`, contrôlé en ligne et hors ligne.
 - 64 tests verts ; vérifié dans Chrome headless (375 px, PC en sombre, clavier, données abîmées, mise à jour, hors ligne).
-- **Reste** : essai sur un vrai téléphone ; date de l'examen (pour régler le nombre de nouvelles cartes par jour).
+- **Examen en avril 2027** (jour exact pas encore connu, dit le 2026-12-28).
+- **Reste** : essai sur un vrai téléphone (prévu par Alexandre).
 
 ## État (2026-12-23, fin de soirée) : questions du jury sur mon projet, publié
 - **Module 14 - Mon projet** : 68 cartes sur **Hackatweet** dans `quiz/14 - Mon projet/Quizz/Hackatweet.md`, écrites depuis mes notes du coffre (`11 - AWS/Récap/Hackatweet - *.md`) et le suivi de `la-capsule-devops`. Un thème par compétence (4 à 8 cartes), plus « Présenter le projet » et « Projet professionnel » (sans CP, donc hors examen). Total 1 120 cartes.
@@ -100,6 +109,8 @@ App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, 
 V2 possible : distracteurs QCM générés par Ollama puis validés, mode examen RNCP chronométré, statistiques, synchro téléphone ↔ PC.
 
 ## Décisions
+- **Essentielles choisies par règles relues à la main** (2026-12-28), d'après mes notes sur l'examen (questions sur les 11 CP, « réviser le basique autant que le complexe »). Rejeté : laisser une IA noter l'importance des 1 200 cartes (invérifiable).
+- **Rythme calculé jour par jour**, pas par division : les cartes vues reviennent et prennent la place des nouvelles. La dernière semaine est gardée pour réviser.
 - **Trous seulement sur du code, des sigles et des noms propres** (2026-12-28) : un mot courant en gras (« perdues », « non ») se devine à la grammaire. Règles choisies en relisant 80 trous. Un trou une fois sur deux : l'autre fois reste une flashcard, plus exigeante. Exclus : anglais et projet.
 - **Rejeté : exercice « remettre dans l'ordre »** : 5 cartes seulement s'y prêtent.
 - **Points faibles : une carte pas encore due est revue sans être enregistrée**, sinon sa date de révision serait faussée.

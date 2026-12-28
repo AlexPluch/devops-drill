@@ -360,3 +360,15 @@ h2 + p.discret { margin: -12px 0 0; }
   .choix { counter-reset: touche; }
   .choix .bouton::before { counter-increment: touche; content: counter(touche); color: var(--doux); font-weight: 800; margin-right: 10px; }
 }
+
+/* ---------- Échéance ---------- */
+.echeance { gap: 8px; }
+.echeance .jauge { margin-top: 0; }
+.ligne-rythme { display: flex; align-items: center; gap: 10px; }
+.points { display: inline-flex; gap: 6px; }
+.points i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--relief); }
+.points .fait { background: var(--ok); border-color: var(--ok); }
+.reglage-date { display: flex; flex-direction: column; gap: 6px; }
+.reglage-date[hidden] { display: none; }
+.reglage-date .saisie { flex: 2; min-width: 0; }
+.reglage-date .lien-bouton { align-self: flex-start; min-height: 44px; }

@@ -18,6 +18,7 @@ Formats reconnus :
 Sécurité : le masquage et le scan viennent de ../devops-notes-site/sync.py (même règles que
 le site). Une carte où il reste un motif sensible après masquage est écartée.
 Compétence RNCP d'une carte (champ « cp », pour le mode examen) : règles de competences.txt.
+Carte à voir en premier (champ « essentielle ») : règles de essentielles.txt.
 Identifiant d'une carte : empreinte de son module et de sa question, stable d'une extraction
 à l'autre, pour que la progression enregistrée dans l'app survive aux mises à jour.
 """
@@ -36,6 +37,7 @@ SYNC = ICI.parent / "devops-notes-site" / "sync.py"
 QUIZ = ICI / "quiz"
 SITE = "https://alexpluch.github.io/devops-notes-site/"
 COMPETENCES = ICI / "competences.txt"
+ESSENTIELLES = ICI / "essentielles.txt"
 
 
 def charger_sync():
@@ -105,8 +107,24 @@ def charger_competences(chemin=COMPETENCES):
     return competences, regles
 
 
-def competence_de(carte, regles):
-    """Numéro de CP de la carte : première règle de son module qui correspond, sinon None."""
+def charger_essentielles(chemin=ESSENTIELLES):
+    """Lit essentielles.txt : règles « module | motif », sans numéro de compétence."""
+    regles = []
+    for n, ligne in enumerate(chemin.read_text(encoding="utf-8").splitlines(), 1):
+        if not ligne.strip() or ligne.startswith("#"):
+            continue
+        try:
+            module, motif = [c.strip() for c in ligne.split(" | ")]
+            texte = motif.removeprefix("q:")
+            regles.append({"ligne": n, "module": module, "sur_question": motif.startswith("q:"),
+                           "motif": None if texte == "*" else re.compile(texte, re.I), "cartes": 0})
+        except (ValueError, re.error) as e:
+            sys.exit(f"{chemin.name}:{n} : ligne invalide ({e})")
+    return regles
+
+
+def premiere_regle(carte, regles):
+    """Première règle du module de la carte qui correspond, sinon None."""
     contexte = f"{carte['source'].rsplit('/', 1)[-1]} > {carte['theme'] or ''}"
     for r in regles:
         if r["module"] != carte["module"]:
@@ -114,7 +132,7 @@ def competence_de(carte, regles):
         cible = carte["question"] if r["sur_question"] else contexte
         if r["motif"] is None or r["motif"].search(cible):
             r["cartes"] += 1
-            return r["cp"]
+            return r
     return None
 
 
@@ -297,7 +315,11 @@ def main():
 
     competences, regles = charger_competences()
     for c in cartes:
-        c["cp"] = competence_de(c, regles)
+        c["cp"] = (premiere_regle(c, regles) or {"cp": None})["cp"]
+    regles_ess = charger_essentielles()
+    for c in cartes:
+        if premiere_regle(c, regles_ess):
+            c["essentielle"] = True
 
     modules = {}
     for c in cartes:
@@ -324,7 +346,7 @@ def main():
     print("\n== Par compétence RNCP (competences.txt)")
     for cp, comp in sorted(competences.items()):
         miennes = [c for c in cartes if c["cp"] == cp]
-        print(f"  {len(miennes):6}  AT{comp['at']} CP{cp:<2} {comp['nom']}")
+        print(f"  {len(miennes):6}  dont {sum('essentielle' in c for c in miennes):3} essentielles  AT{comp['at']} CP{cp:<2} {comp['nom']}")
         if args.detail:
             for c in miennes[::max(1, len(miennes) // 5)][:5]:
                 print(f"            {c['module'][:2]} · {' '.join(c['question'].split())[:90]}")
@@ -335,6 +357,10 @@ def main():
     for r in regles:
         if not r["cartes"]:
             print(f"  Attention : {COMPETENCES.name}:{r['ligne']} ne correspond à aucune carte")
+    print(f"\n== Cartes essentielles : {sum('essentielle' in c for c in cartes)} ({ESSENTIELLES.name})")
+    for r in regles_ess:
+        if not r["cartes"]:
+            print(f"  Attention : {ESSENTIELLES.name}:{r['ligne']} ne correspond à aucune carte")
     print(f"\n== Vidéos pour aller plus loin : {sum(len(m['videos']) for m in modules.values())} liens"
           f" sur {sum(1 for m in modules.values() if m['videos'])} modules (liens-videos.txt du site)")
     print(f"\n== QCM générés par IA locale (qcm_ia.py) : {qcm_ia} ajoutés"

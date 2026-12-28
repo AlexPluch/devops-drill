@@ -87,6 +87,12 @@ export function estDue(etat, aujourdhui) {
   return Boolean(etat && etat.due && etat.due <= aujourdhui);
 }
 
+// Les cartes essentielles d'abord (essentielles.txt), puis les autres.
+function choisirNeuves(neuves, cartes, progression, nb) {
+  const essentielles = equilibrer(neuves.filter((c) => c.essentielle), cartes, progression, nb);
+  return essentielles.concat(equilibrer(neuves.filter((c) => !c.essentielle), cartes, progression, nb - essentielles.length));
+}
+
 // Nouvelles cartes à tour de rôle entre compétences, la moins vue d'abord ; dans une compétence,
 // à tour de rôle entre modules. Dans l'ordre des notes, une leçon par jour laisserait les derniers
 // modules (supervision, anglais, projet) invisibles pendant plus d'un an.
@@ -125,7 +131,7 @@ export function composerLecon(cartes, progression, aujourdhui, { module = null, 
   const neuves = dans.filter((c) => !progression.cartes[c.id]);
   const lecon = dues.slice(0, taille);
   const place = Math.max(0, Math.min(nouvelles, taille - lecon.length));
-  return lecon.concat(equilibre ? equilibrer(neuves, dans, progression, place) : neuves.slice(0, place));
+  return lecon.concat(equilibre ? choisirNeuves(neuves, dans, progression, place) : neuves.slice(0, place));
 }
 
 export function resumeModule(cartes, progression, aujourdhui, module) {
@@ -250,8 +256,11 @@ export function gelsNecessaires(serie, aujourdhui) {
   return Math.max(0, ecartJours(serie.dernier, aujourdhui) - 1);
 }
 
+export const leconsDuJour = (progression, aujourdhui) => (progression.lecons?.jour === aujourdhui ? progression.lecons.nb : 0);
+
 export function terminerLecon(progression, aujourdhui) {
   const p = structuredClone(progression);
+  p.lecons = { jour: aujourdhui, nb: leconsDuJour(progression, aujourdhui) + 1 };
   const s = p.serie;
   if (s.dernier === aujourdhui) return p;
   const manques = gelsNecessaires(s, aujourdhui);

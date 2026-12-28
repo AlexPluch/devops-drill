@@ -1,6 +1,7 @@
 // stockage.js : sauvegarde de la progression dans le navigateur (localStorage), export et
 // import en JSON. Le stockage est passé en paramètre pour pouvoir le tester sans navigateur.
 
+import { dateValide } from "./echeance.js";
 import { ecartJours, progressionVide, VERSION_PROGRESSION } from "./moteur.js";
 
 export const CLE = "devops-drill:progression";
@@ -21,6 +22,8 @@ export function valider(p) {
   if (p.serie.gels !== undefined && !(Number.isInteger(p.serie.gels) && p.serie.gels >= 0)) return "nombre de gels invalide";
   if (p.badges !== undefined && (p.badges === null || typeof p.badges !== "object")) return "champ « badges » invalide";
   if (p.examens !== undefined && !(Array.isArray(p.examens) && p.examens.every((e) => typeof e?.jour === "string" && Array.isArray(e.questions)))) return "historique des examens invalide";
+  if (p.lecons !== undefined && !(typeof p.lecons?.jour === "string" && Number.isInteger(p.lecons.nb))) return "nombre de leçons invalide";
+  if (p.dateExamen !== undefined && p.dateExamen !== null && !dateValide(p.dateExamen)) return "date d'examen invalide";
   return null;
 }
 
