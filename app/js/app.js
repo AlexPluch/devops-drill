@@ -12,7 +12,10 @@ import * as X from "./examen.js";
 import { vueDepart, vueQuestion, vueBilan } from "./vues-examen.js";
 import * as T from "./statistiques.js";
 import { vueTableau, detailJour } from "./vues-stats.js";
+import { fabriquerTrou, tourDeTrou, TROU } from "./trous.js";
+import { chercher } from "./recherche.js";
 import { boutonEcoute, dire, taire } from "./parole.js";
+import { brancherClavier } from "./clavier.js";
 import { icone, iconeModule } from "./icones.js";
 import { mascotte } from "./mascotte.js";
 import { jouer, confettis, sonActif, basculerSon } from "./effets.js";
@@ -20,7 +23,8 @@ import { jouer, confettis, sonActif, basculerSon } from "./effets.js";
 const app = document.getElementById("app");
 const SITE = "https://alexpluch.github.io/devops-notes-site/";
 let donnees = null;      // { modules, cartes }
-let progression = S.charger();
+const ouverture = S.ouvrir();
+let progression = ouverture.progression;
 const aujourdhui = () => M.jourLocal();
 
 // ---------- Utilitaires ----------
@@ -107,7 +111,8 @@ function accueil() {
   const j = aujourdhui();
   const serie = M.serieActuelle(progression, j);
   const obj = M.objectifDuJour(progression, j);
-  const tout = M.composerLecon(donnees.cartes, progression, j);
+  const tout = M.composerLecon(donnees.cartes, progression, j, { equilibre: true });
+  const faibles = T.pointsFaibles(donnees.cartes, progression).length;
   const duesTotal = donnees.cartes.filter((c) => M.estDue(progression.cartes[c.id], j)).length;
 
   const modules = donnees.modules.map((m) => {
@@ -125,6 +130,7 @@ function accueil() {
 
   h(`
     <header class="entete"><h1>DevOps Drill</h1><span class="actions"><button class="rond" id="tableau" aria-label="Tableau de bord">${icone("courbe", 26)}</button><button class="rond" id="succes" aria-label="Succès">${icone("trophee", 26)}</button>${boutonSon()}</span></header>
+    ${bandeaux(j)}
     <section class="compteurs" aria-label="Ta progression">
       <div class="compteur serie ${serie ? "" : "eteinte"}">${icone("flamme", 34)}<div><b>${serie} j</b><span>record ${progression.serie.record} j</span></div>
         <span class="gels" aria-label="${pluriel(progression.serie.gels ?? 0, "gel")} de série">${icone("flocon", 20)} ${progression.serie.gels ?? 0} / ${M.GELS_MAX}</span></div>
@@ -136,7 +142,8 @@ function accueil() {
       ${tout.length ? `${icone("jouer")} Leçon du jour` : "Tout est à jour, reviens demain"}
     </button>
     ${donnees.competences?.length ? `<button class="bouton" id="examen">${icone("micro")} Examen blanc RNCP</button>` : ""}
-    <h2>Modules</h2>
+    ${faibles >= 3 ? `<button class="bouton" id="faibles">${icone("cible")} Points faibles · ${pluriel(faibles, "carte")}</button>` : ""}
+    <div class="titre-action"><h2>Modules</h2><button class="lien-bouton" id="rechercher">${icone("loupe", 20)} Rechercher</button></div>
     <ul class="modules">${modules}</ul>
     <footer class="discret">
       <p>${donnees.cartes.length} cartes. Elles viennent de mes notes de formation et de quiz écrits pour l'app. <a href="${SITE}" target="_blank" rel="noopener">Le site des cours</a></p>
@@ -146,6 +153,10 @@ function accueil() {
     </footer>`);
 
   brancherSon();
+  brancherBandeaux();
+  document.getElementById("rechercher").onclick = () => recherche();
+  const boutonFaibles = document.getElementById("faibles");
+  if (boutonFaibles) boutonFaibles.onclick = demarrerFaibles;
   document.getElementById("lecon-jour").onclick = () => demarrer(null);
   app.querySelectorAll(".module").forEach((b) => { b.onclick = () => parcours(b.dataset.module); });
   document.getElementById("succes").onclick = succes;
@@ -157,6 +168,30 @@ function accueil() {
   document.getElementById("fichier").onchange = importer;
 }
 
+// Messages en haut de l'accueil : nouvelle version, données réparées, rappel d'export.
+let versionPrete = false;
+let messageOuverture = { secours: "Ta progression était illisible : la copie de secours a été restaurée. Il manque peut-être ta dernière séance.",
+  perdue: "Ta progression était illisible et il n'y avait pas de copie de secours. Si tu as un export, importe-le en bas de cette page." }[ouverture.etat] ?? "";
+
+function dernierExport() {
+  try { return localStorage.getItem(S.CLE_EXPORT); } catch { return null; }
+}
+
+function bandeaux(j) {
+  const rappel = S.rappelExport(progression, j, dernierExport());
+  const bandeau = (genre, texte, id, action) => `<div class="bandeau ${genre}" role="status"><span>${texte}</span><button class="lien-bouton" id="${id}">${action}</button></div>`;
+  return (versionPrete ? bandeau("info", "Une nouvelle version est prête.", "recharger", "Recharger") : "")
+    + (messageOuverture ? bandeau("alerte", messageOuverture, "compris", "Compris") : "")
+    + (rappel ? bandeau("info", rappel === "jamais" ? "Ta progression n'existe que sur cet appareil." : "Ton dernier export date de plus de deux semaines.", "exporter-vite", "Exporter") : "");
+}
+
+function brancherBandeaux() {
+  const sur = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
+  sur("recharger", () => location.reload());
+  sur("compris", () => { messageOuverture = ""; accueil(); });
+  sur("exporter-vite", () => { exporter(); accueil(); });
+}
+
 function exporter() {
   const blob = new Blob([S.exporter(progression)], { type: "application/json" });
   const a = Object.assign(document.createElement("a"), {
@@ -164,6 +199,7 @@ function exporter() {
   });
   a.click();
   URL.revokeObjectURL(a.href);
+  try { localStorage.setItem(S.CLE_EXPORT, aujourdhui()); } catch { /* le rappel reviendra */ }
 }
 
 async function importer(e) {
@@ -209,7 +245,18 @@ function tableau() {
   h(vueTableau({
     resume: T.resume(donnees, progression, j), jours, objectif: progression.objectifXp,
     prevues: T.previsions(donnees.cartes, progression, j), competences, conseil: T.moinsAvancee(competences),
+    faibles: T.pointsFaibles(donnees.cartes, progression), objectifs: T.OBJECTIFS,
   }));
+  app.querySelectorAll("[data-objectif]").forEach((b) => { b.onclick = () => {
+    progression = { ...progression, objectifXp: Number(b.dataset.objectif) };
+    sauver();
+    const y = window.scrollY;
+    tableau();
+    window.scrollTo(0, y);
+    app.querySelector("[data-objectif][aria-pressed=true]").focus({ preventScroll: true });
+  }; });
+  const boutonFaibles = document.getElementById("faibles");
+  if (boutonFaibles) boutonFaibles.onclick = demarrerFaibles;
   document.getElementById("retour").onclick = versAccueil;
   document.getElementById("grille").onclick = (e) => {
     const jour = jours[e.target.dataset.jour];
@@ -226,13 +273,45 @@ function demarrerCompetence(cp) {
   lancer(lecon, null, entrainement, tableau);
 }
 
+// Points faibles : une carte due compte normalement ; une carte pas encore due est revue pour
+// s'entraîner, sans toucher à sa date.
+function demarrerFaibles() {
+  const j = aujourdhui();
+  const lecon = T.pointsFaibles(donnees.cartes, progression).slice(0, M.TAILLE_LECON);
+  const due = (c) => M.estDue(progression.cartes[c.id], j);
+  lancer(lecon, null, !lecon.some(due), versAccueil, (c) => !due(c));
+}
+
+// ---------- Recherche ----------
+function recherche() {
+  entrerEcran();
+  h(`<header class="entete"><button class="quitter" id="retour" aria-label="Retour à l'accueil">${icone("retour", 26)}</button><h1>Rechercher</h1><span class="rond"></span></header>
+    <input class="saisie champ-recherche" id="cherche" type="search" placeholder="docker volume, WHERE, rollback…" aria-label="Mots à chercher dans les cartes" autocapitalize="off" spellcheck="false">
+    <p class="discret sans-marge" id="nombre" role="status">Cherche dans les questions et les réponses.</p>
+    <div class="resultats" id="resultats"></div>`);
+  document.getElementById("retour").onclick = versAccueil;
+  const champ = document.getElementById("cherche");
+  champ.focus();
+  champ.oninput = () => {
+    const { total, cartes } = chercher(donnees.cartes, champ.value);
+    document.getElementById("nombre").textContent = champ.value.trim().length < 2 ? "Tape au moins deux lettres."
+      : !total ? "Aucune carte. Essaie un mot plus court."
+      : total > cartes.length ? `${total} cartes, les ${cartes.length} premières sont affichées.` : pluriel(total, "carte");
+    document.getElementById("resultats").innerHTML = cartes.map((c) => `<details class="carte revoir">
+      <summary class="md">${rendre(c.question)}</summary>
+      <div class="reponse md">${rendre(c.reponse)}</div>
+      <span class="discret">${echapper(nomModule(c.module))}</span>
+      <a href="${echapper(c.cours)}" target="_blank" rel="noopener">Revoir le cours</a></details>`).join("");
+  };
+}
+
 // ---------- Séance ----------
 // file : cartes à présenter. Une carte ratée revient une fois en fin de séance (sans recompter
 // dans SM-2 ni dans l'XP) : on ne quitte pas une leçon sur une erreur.
 let seance = null;
 
 function demarrer(module) {
-  const lecon = M.composerLecon(donnees.cartes, progression, aujourdhui(), { module });
+  const lecon = M.composerLecon(donnees.cartes, progression, aujourdhui(), { module, equilibre: module === null });
   if (!lecon.length) { alert("Rien à réviser aujourd'hui."); return; }
   lancer(lecon, module);
 }
@@ -245,14 +324,23 @@ function demarrerEtape(module, etape) {
   lancer(lecon.length ? lecon : etape.cartes, module, !lecon.length);
 }
 
-// retour : l'écran affiché en quittant la leçon.
-function lancer(lecon, module, entrainement = false, retour = module ? () => parcours(module) : versAccueil) {
+// Une flashcard peut devenir un texte à trou, si sa réponse s'y prête.
+function preparer(carte) {
+  const etat = progression.cartes[carte.id];
+  const exercice = M.choisirExercice(carte, etat);
+  const trou = exercice === "flashcard" && tourDeTrou(etat) ? fabriquerTrou(carte, donnees.cartes) : null;
+  return { carte, premiere: true, exercice: trou ? "trou" : exercice, trou };
+}
+
+// retour : l'écran affiché en quittant la leçon. libre(carte) : vrai si la réponse à cette carte
+// ne doit pas être enregistrée.
+function lancer(lecon, module, entrainement = false, retour = module ? () => parcours(module) : versAccueil, libre = () => false) {
   entrerEcran();
   seance = {
     entrainement,
     retour,
     module,
-    file: lecon.map((c) => ({ carte: c, exercice: M.choisirExercice(c, progression.cartes[c.id]), premiere: true })),
+    file: lecon.map((c) => ({ ...preparer(c), libre: libre(c) })),
     position: 0, justes: 0, ratees: 0, daffilee: 0, xpDebut: progression.xp.total,
   };
   jouer("appui");
@@ -268,7 +356,7 @@ function enteteSeance() {
   </div>`;
 }
 
-function blocCarte(item, avecReponse = false) {
+function blocCarte(item, avecReponse = false, aTrou = "") {
   const c = item.carte;
   const ctx = [nomModule(c.module), c.theme].filter(Boolean).map(echapper).join(" · ");
   return `<article class="carte avec-mascotte">
@@ -276,6 +364,7 @@ function blocCarte(item, avecReponse = false) {
     <span class="contexte">${ctx}${item.premiere ? "" : " · à retenter"}</span>
     <div class="question md">${rendre(c.question)}</div>
     ${avecReponse ? `<div class="reponse md">${rendre(c.reponse)}</div>` : ""}
+    ${aTrou ? `<div class="reponse md">${rendre(aTrou).replaceAll(TROU, `<span class="trou" role="img" aria-label="mot à trouver">?</span>`)}</div>` : ""}
     ${boutonEcoute(c, avecReponse)}
   </article>`;
 }
@@ -284,6 +373,7 @@ function afficherCarte() {
   const item = seance.file[seance.position];
   const ex = item.exercice;
   if (ex === "qcm") return qcm(item);
+  if (ex === "trou") return trou(item);
   if (ex === "saisie") return saisie(item);
   return flashcard(item);
 }
@@ -318,7 +408,17 @@ function flashcard(item) {
 
 function qcm(item) {
   const { choix, bonne, ia } = M.fabriquerQcm(item.carte, donnees.cartes);
-  h(`${enteteSeance()}${blocCarte(item)}
+  poserChoix(item, blocCarte(item), choix, bonne, { montrer: Boolean(ia), ia });
+}
+
+// Texte à trou : la réponse complète s'affiche toujours ensuite, c'est elle qu'on apprend.
+function trou(item) {
+  const { texte, choix, bonne } = item.trou;
+  poserChoix(item, blocCarte(item, false, texte), choix, bonne, { montrer: true });
+}
+
+function poserChoix(item, bloc, choix, bonne, { montrer, ia = false }) {
+  h(`${enteteSeance()}${bloc}
     <div class="choix">${choix.map((t, i) => `<button class="bouton md" data-i="${i}">${rendreLigne(t)}</button>`).join("")}</div>
     <div id="suite"></div>`);
   brancherQuitter();
@@ -328,7 +428,7 @@ function qcm(item) {
       const juste = Number(b.dataset.i) === bonne;
       boutons.forEach((x, i) => { x.disabled = true; if (i === bonne) x.classList.add("bonne"); });
       if (!juste) b.classList.add("mauvaise");
-      verdict(item, juste, Boolean(ia), ia);
+      verdict(item, juste, montrer, ia);
     };
   });
 }
@@ -382,7 +482,7 @@ function verdict(item, juste, montrerReponse, ia = false) {
 
 function repondre(item, q) {
   if (item.premiere) {
-    if (!seance.entrainement) {
+    if (!seance.entrainement && !item.libre) {
       progression = M.enregistrerReponse(progression, item.carte.id, q, aujourdhui());
       sauver();
     }
@@ -401,6 +501,8 @@ function fin() {
   const avant = progression;
   const { retour, entrainement } = seance;
   if (!entrainement) progression = M.terminerLecon(progression, j);
+  // demande au navigateur de ne pas effacer ces données s'il manque de place (accordé ou non)
+  navigator.storage?.persist?.().catch(() => {});
   const attribution = R.attribuerBadges(donnees, progression, j);
   progression = attribution.progression;
   const nouveautes = annoncer(R.nouveautesSerie(avant, progression), attribution.nouveaux);
@@ -474,15 +576,18 @@ function departExamen() {
   if (valable && X.estTermine(enCours, Date.now())) { examen = enCours; return finirExamen(); } // fini pendant l'absence
   const historique = (progression.examens ?? []).map((e, index) => ({ index, jour: e.jour, ...X.faireBilan(e, donnees.competences) })).reverse();
   h(vueDepart({
-    nb: X.NB_QUESTIONS, minutes: X.DUREE_MS / 60000, historique, reste: valable ? X.tempsRestant(enCours, Date.now()) : 0,
+    nb: X.NB_QUESTIONS, minutes: X.DUREE_MS / 60000, eclair: { nb: X.ECLAIR.nb, minutes: X.ECLAIR.duree / 60000 }, historique, reste: valable ? X.tempsRestant(enCours, Date.now()) : 0,
   }));
   document.getElementById("retour").onclick = versAccueil;
-  document.getElementById("commencer").onclick = () => {
+  const lancerExamen = (options = {}) => {
     jouer("appui");
-    garderExamen(valable ? enCours : X.creerExamen(donnees.cartes, Date.now(), { recentes: X.cartesDejaPosees(progression) }));
+    garderExamen(valable ? enCours : X.creerExamen(donnees.cartes, Date.now(), { recentes: X.cartesDejaPosees(progression), ...options }));
     minuterie = setInterval(battre, 500);
     questionExamen();
   };
+  document.getElementById("commencer").onclick = () => lancerExamen();
+  const boutonEclair = document.getElementById("eclair");
+  if (boutonEclair) boutonEclair.onclick = () => lancerExamen(X.ECLAIR);
   app.querySelectorAll("[data-examen]").forEach((b) => { b.onclick = () => bilanExamen(Number(b.dataset.examen)); });
 }
 
@@ -541,7 +646,9 @@ function finirExamen() {
 
 function bilanExamen(index, gains = "") {
   const e = progression.examens[index];
-  const precedent = index > 0 ? X.faireBilan(progression.examens[index - 1], donnees.competences).score : null;
+  // un entretien éclair se compare au précédent éclair, un examen complet au précédent complet
+  const semblable = progression.examens.slice(0, index).findLast((x) => x.questions.length === e.questions.length);
+  const precedent = semblable ? X.faireBilan(semblable, donnees.competences).score : null;
   h(vueBilan({ examen: e, bilan: X.faireBilan(e, donnees.competences), carteDe, precedent, gains }));
   document.getElementById("retour").onclick = departExamen;
   const travailler = app.querySelector("[data-cp]");
@@ -563,8 +670,20 @@ function compterJusqua(element, n, duree = 700) {
 // ---------- Démarrage ----------
 // Service worker : l'app marche ensuite hors ligne. Il n'est actif qu'en HTTPS ou sur localhost.
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Service worker non installé :", e));
+  // Nouvelle version installée en arrière-plan : on le dit sur l'accueil, sans couper une leçon.
+  // Sans service worker au départ, c'est la première visite : rien à annoncer.
+  const dejaInstalle = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!dejaInstalle) return;
+    versionPrete = true;
+    if (document.getElementById("lecon-jour")) accueil();
+  });
+  navigator.serviceWorker.register("sw.js").then((r) => {
+    // app restée ouverte en arrière-plan : on cherche une mise à jour à son retour
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) r.update().catch(() => {}); });
+  }).catch((e) => console.warn("Service worker non installé :", e));
 }
+brancherClavier();
 try {
   const r = await fetch("cartes.json", { cache: "no-cache" });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);

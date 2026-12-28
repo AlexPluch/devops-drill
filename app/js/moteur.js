@@ -87,18 +87,45 @@ export function estDue(etat, aujourdhui) {
   return Boolean(etat && etat.due && etat.due <= aujourdhui);
 }
 
+// Nouvelles cartes à tour de rôle entre compétences, la moins vue d'abord ; dans une compétence,
+// à tour de rôle entre modules. Dans l'ordre des notes, une leçon par jour laisserait les derniers
+// modules (supervision, anglais, projet) invisibles pendant plus d'un an.
+export function equilibrer(neuves, cartes, progression, nb) {
+  const cle = (c) => String(c.cp ?? "sans");
+  const vues = new Map(); // « cp » et « cp|module » → nombre de cartes vues ou déjà choisies
+  const compter = (c) => { for (const k of [cle(c), `${cle(c)}|${c.module}`]) vues.set(k, (vues.get(k) ?? 0) + 1); };
+  cartes.forEach((c) => { if (progression.cartes[c.id]) compter(c); });
+  const files = new Map(); // « cp|module » → cartes à voir, dans l'ordre des notes
+  for (const c of neuves) {
+    const k = `${cle(c)}|${c.module}`;
+    if (!files.has(k)) files.set(k, []);
+    files.get(k).push(c);
+  }
+  const n = (k) => vues.get(k) ?? 0;
+  const choisies = [];
+  while (choisies.length < nb && files.size) {
+    const [k] = [...files.keys()].sort((a, b) => n(a.split("|")[0]) - n(b.split("|")[0]) || n(a) - n(b));
+    const c = files.get(k).shift();
+    if (!files.get(k).length) files.delete(k);
+    compter(c);
+    choisies.push(c);
+  }
+  return choisies;
+}
+
 // Cartes d'un module (ou de tous si module est null) :
 //   1. les cartes dues, la plus en retard d'abord ;
-//   2. puis des cartes jamais vues, dans l'ordre des notes, sans dépasser NOUVELLES_PAR_LECON.
-export function composerLecon(cartes, progression, aujourdhui, { module = null, taille = TAILLE_LECON, nouvelles = NOUVELLES_PAR_LECON } = {}) {
+//   2. puis des cartes jamais vues, sans dépasser NOUVELLES_PAR_LECON : dans l'ordre des notes,
+//      ou réparties entre compétences si « equilibre » est vrai (leçon du jour).
+export function composerLecon(cartes, progression, aujourdhui, { module = null, taille = TAILLE_LECON, nouvelles = NOUVELLES_PAR_LECON, equilibre = false } = {}) {
   const dans = cartes.filter((c) => module === null || c.module === module);
   const dues = dans
     .filter((c) => estDue(progression.cartes[c.id], aujourdhui))
     .sort((a, b) => progression.cartes[a.id].due.localeCompare(progression.cartes[b.id].due));
   const neuves = dans.filter((c) => !progression.cartes[c.id]);
   const lecon = dues.slice(0, taille);
-  const place = Math.min(nouvelles, taille - lecon.length);
-  return lecon.concat(neuves.slice(0, Math.max(0, place)));
+  const place = Math.max(0, Math.min(nouvelles, taille - lecon.length));
+  return lecon.concat(equilibre ? equilibrer(neuves, dans, progression, place) : neuves.slice(0, place));
 }
 
 export function resumeModule(cartes, progression, aujourdhui, module) {

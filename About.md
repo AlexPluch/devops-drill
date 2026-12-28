@@ -1,11 +1,21 @@
 ---
 status: active
-updated: 2026-12-23
+updated: 2026-12-28
 ---
 
 # devops-drill
 
 App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, ses visuels ni sa mascotte) : leçons courtes, répétition espacée, série de jours, XP. Les cartes viennent des quiz et flashcards de mes notes (`~/projets/la-capsule-devops/files/notes/*/Quizz/` depuis le 2026-12-24 ; « coffre » plus bas désigne ce dossier). Compagnon du site de notes `devops-notes-site`.
+
+## État (2026-12-28) : corriger, varier, compléter, publié
+- **Leçon du jour équilibrée** entre compétences (`equilibrer`, `moteur.js`). Simulation sur 60 jours, 1 leçon par jour : 11 compétences et 14 modules touchés, contre 3 compétences avant.
+- **Progression protégée** (`stockage.js`) : copie de secours à chaque ouverture, restaurée si les données sont abîmées ; texte illisible gardé dans `devops-drill:illisible` ; stockage durable demandé en fin de leçon ; rappel d'export à partir de 30 cartes vues, puis tous les 14 jours.
+- **Bandeau « Une nouvelle version est prête »** sur l'accueil.
+- **Texte à trou** (`trous.js`) : environ 360 cartes concernées, corrigées par l'app. **Points faibles** (ratées 2 fois ou plus, pas acquises). **Entretien éclair** : 5 questions, 8 min, 3 sur le projet.
+- **Modules 06 - Bases de données** (42 cartes, CP 6) et **09 - Gestion de projet & Agile** (36 cartes) dans `quiz/`, d'après mes notes. Total 1 198.
+- **Recherche** dans les cartes, **objectif du jour** réglable (30, 50, 100, 150 XP, tableau de bord), **raccourcis clavier** sur PC (Espace, 1 à 4, Échap).
+- 64 tests verts ; vérifié dans Chrome headless (375 px, PC en sombre, clavier, données abîmées, mise à jour, hors ligne).
+- **Reste** : essai sur un vrai téléphone ; date de l'examen (pour régler le nombre de nouvelles cartes par jour).
 
 ## État (2026-12-23, fin de soirée) : questions du jury sur mon projet, publié
 - **Module 14 - Mon projet** : 68 cartes sur **Hackatweet** dans `quiz/14 - Mon projet/Quizz/Hackatweet.md`, écrites depuis mes notes du coffre (`11 - AWS/Récap/Hackatweet - *.md`) et le suivi de `la-capsule-devops`. Un thème par compétence (4 à 8 cartes), plus « Présenter le projet » et « Projet professionnel » (sans CP, donc hors examen). Total 1 120 cartes.
@@ -63,7 +73,7 @@ App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, 
   | 10 CI-CD | 375 | 39 | 1 |
   | 11 AWS | 275 | 65 | 1 |
 
-  06 Bases de données et 09 Agile n'ont pas de quiz dans le coffre.
+  06 Bases de données et 09 Agile n'ont pas de quiz dans le coffre (cartes ajoutées dans `quiz/` le 2026-12-28).
 - **Moteur écrit (2026-12-21)**, `app/js/moteur.js` (sans DOM) et `app/js/stockage.js` ; **13 tests** `node:test` verts (`npm test`, aucune dépendance).
   - SM-2 : note 1 (« À revoir », faux), 3 (« Hésitant »), 4 (juste en QCM/saisie), 5 (« Je savais ») ; ratée → demain ; sinon 1 jour, 3 jours, puis intervalle × facilité (2,5 au départ, ≥ 1,3). Tout su : 1, 3, 8, 23, 69 jours.
   - Leçon : 10 cartes au plus, dues d'abord (la plus en retard en tête), puis jusqu'à 6 nouvelles.
@@ -90,6 +100,12 @@ App d'apprentissage DevOps à moi, aux mécaniques type Duolingo (sans son nom, 
 V2 possible : distracteurs QCM générés par Ollama puis validés, mode examen RNCP chronométré, statistiques, synchro téléphone ↔ PC.
 
 ## Décisions
+- **Trous seulement sur du code, des sigles et des noms propres** (2026-12-28) : un mot courant en gras (« perdues », « non ») se devine à la grammaire. Règles choisies en relisant 80 trous. Un trou une fois sur deux : l'autre fois reste une flashcard, plus exigeante. Exclus : anglais et projet.
+- **Rejeté : exercice « remettre dans l'ordre »** : 5 cartes seulement s'y prêtent.
+- **Points faibles : une carte pas encore due est revue sans être enregistrée**, sinon sa date de révision serait faussée.
+- **Agile hors examen blanc**, sauf cycle DevOps et lien code/tickets (CP 8) : aucune compétence du titre ne vise l'Agile. Les cartes Jira restent dans CI-CD.
+- **Quiz 06 et 09 dans `quiz/`**, pas dans `la-capsule-devops` : même raison que la supervision.
+- **Mise de côté : rappels par notification** (il faut un serveur) et **synchro téléphone/PC** (il faut un compte en ligne) ; l'export/import reste le moyen de passer d'un appareil à l'autre.
 - **Projet présenté au jury = Hackatweet** (2026-12-23), proposé par Claude, à confirmer : il couvre presque tout le référentiel. Rejeté : TicketHack (*Awesome Pipelines*), sans conteneurs ni serveurs ; ses cartes restent dans le module CI-CD. Si le projet de fin de batch est un autre, ajouter un fichier dans `quiz/14 - Mon projet/Quizz/`.
 - **Cartes du projet publiques** : ni IP, ni identifiant de compte, ni nom d'employeur ou de client. Réponses honnêtes sur les limites (HTTP, un seul manager, pas de supervision, serveurs créés à la main).
 - **Voix locales seulement** pour l'écoute (2026-12-23) : les autres envoient le texte à un service en ligne et ne marchent pas hors ligne. Rejeté : fichiers MP3 (poids).

@@ -13,14 +13,16 @@ const CACHE = `devops-drill-${VERSION}`;
 const COQUILLE = [
   "./", "index.html", "manifest.webmanifest", "css/app.css",
   "js/app.js", "js/moteur.js", "js/stockage.js", "js/md.js",
-  "js/examen.js", "js/icones.js", "js/mascotte.js", "js/parcours.js", "js/recompenses.js", "js/ecrans.js", "js/vues-examen.js", "js/statistiques.js", "js/vues-stats.js", "js/parole.js", "js/effets.js", "tiers/confetti.js",
+  "js/examen.js", "js/icones.js", "js/mascotte.js", "js/parcours.js", "js/recompenses.js", "js/ecrans.js", "js/vues-examen.js", "js/statistiques.js", "js/vues-stats.js", "js/parole.js", "js/trous.js", "js/recherche.js", "js/clavier.js", "js/effets.js", "tiers/confetti.js",
   "polices/nunito-latin-wght-normal.woff2",
   "icones/icone-192.png", "icones/icone-512.png", "icones/apple-touch-icon.png",
   "cartes.json",
 ];
 
+// cache: "reload" ignore le cache HTTP du navigateur : sinon l'installation pourrait mélanger des
+// fichiers de l'ancienne version et de la nouvelle.
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(COQUILLE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(COQUILLE.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {

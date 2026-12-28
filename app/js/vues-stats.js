@@ -1,6 +1,6 @@
 // vues-stats.js : le HTML du tableau de bord. Fonctions pures.
 
-import { echapper } from "./md.js";
+import { echapper, rendre } from "./md.js";
 import { icone } from "./icones.js";
 import { mascotte } from "./mascotte.js";
 
@@ -41,7 +41,7 @@ function barres(jours) {
   </section>`;
 }
 
-export function vueTableau({ resume, jours, objectif, prevues, competences, conseil }) {
+export function vueTableau({ resume, jours, objectif, prevues, competences, conseil, faibles = [], objectifs = [] }) {
   const tuile = (valeur, nom) => `<div class="chiffre"><b>${valeur.toLocaleString("fr-FR")}</b><span>${nom}</span></div>`;
   return `<header class="entete"><button class="quitter" id="retour" aria-label="Retour à l'accueil">${icone("retour", 26)}</button><h1>Tableau de bord</h1><span class="rond"></span></header>
     <section class="chiffres" aria-label="Résumé">
@@ -51,6 +51,13 @@ export function vueTableau({ resume, jours, objectif, prevues, competences, cons
     ${conseil ? `<div class="dialogue">${mascotte("pense", 88)}<p class="bulle">${resume.vues ? "À renforcer" : "Pour commencer"} : la CP ${conseil.cp}. Touche-la plus bas, je te prépare une leçon.</p></div>` : ""}
     ${grille(jours, objectif)}
     ${barres(prevues)}
+    ${faibles.length ? `<section class="carte"><h2>Points faibles · ${faibles.length}</h2>
+      <p class="discret sans-marge">Ratées au moins deux fois et pas encore acquises.</p>
+      <ul class="faibles">${faibles.slice(0, 5).map((c) => `<li class="md">${rendre(c.question)}</li>`).join("")}</ul>
+      <button class="bouton" id="faibles">${icone("cible")} Les travailler</button></section>` : ""}
+    <section class="carte"><h2>Objectif du jour</h2>
+      <div class="objectifs" role="group" aria-label="Objectif d'XP par jour">${objectifs.map((o) => `<button class="bouton" data-objectif="${o}" aria-pressed="${o === objectif}"><b>${o}</b> XP</button>`).join("")}</div>
+      <p class="discret sans-marge">Une bonne réponse vaut 10 XP : ${objectif} XP, c'est environ ${Math.ceil(objectif / 10)} cartes.</p></section>
     <h2>Compétences RNCP</h2>
     <p class="discret">Touche une compétence pour t'entraîner dessus.</p>
     <ul class="modules">${competences.map((c) => `<li><button class="module competence ${conseil?.cp === c.cp ? "conseil" : ""}" data-cp="${c.cp}" ${c.total ? "" : "disabled"}>

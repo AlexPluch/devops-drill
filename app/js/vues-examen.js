@@ -15,7 +15,7 @@ const jour = (d) => d.split("-").reverse().join("/");
 const retour = `<button class="quitter" id="retour" aria-label="Retour">${icone("retour", 26)}</button>`;
 const jauge = (score) => `<div class="jauge"><i style="width:${score ?? 0}%"></i></div>`;
 
-export function vueDepart({ nb, minutes, historique, reste }) {
+export function vueDepart({ nb, minutes, eclair, historique, reste }) {
   return `<header class="entete">${retour}<h1>Examen blanc</h1><span class="rond"></span></header>
     <div class="dialogue">${mascotte("neutre", 88)}<p class="bulle">Je joue le jury. Réponds à voix haute, comme le jour J.</p></div>
     <section class="carte">
@@ -28,6 +28,7 @@ export function vueDepart({ nb, minutes, historique, reste }) {
       </ul>
     </section>
     <button class="bouton principal grand" id="commencer">${icone("jouer")} ${reste ? `Reprendre (${formaterTemps(reste)})` : "Commencer"}</button>
+    ${reste ? "" : `<button class="bouton" id="eclair">${icone("eclair")} Entretien éclair · ${eclair.nb} questions, ${eclair.minutes} min</button>`}
     ${historique.length ? `<h2>Mes examens</h2><ul class="historique">${historique.map((e) => `<li><button class="module ligne-examen" data-examen="${e.index}">
       <b>${e.score} %</b><span>${jour(e.jour)}</span><span class="discret">${e.traitees}/${e.total} traitées</span></button></li>`).join("")}</ul>` : ""}`;
 }
@@ -68,6 +69,7 @@ export function vueBilan({ examen, bilan, carteDe, precedent, gains = "" }) {
   const ecart = precedent === null ? "" : bilan.score === precedent ? "Même score que la fois d'avant."
     : `${bilan.score > precedent ? "+" : "−"}${Math.abs(bilan.score - precedent)} points par rapport à la fois d'avant.`;
   const mesurees = bilan.parCompetence.filter((c) => c.score !== null);
+  const complet = examen.questions.length > 11; // un entretien éclair ne peut pas couvrir les 11 compétences
   const plusBas = Math.min(...mesurees.map((c) => c.score));
   const faibles = plusBas < 100 ? mesurees.filter((c) => c.score === plusBas) : [];
   return `<section class="carte fin">
@@ -79,8 +81,8 @@ export function vueBilan({ examen, bilan, carteDe, precedent, gains = "" }) {
     ${gains}
     <section class="carte">
       <h2>Par compétence</h2>
-      ${bilan.parActivite.map((a) => `<h3>${ACTIVITES[a.at] ?? `Activité ${a.at}`} · ${a.score === null ? "non couverte" : `${a.score} %`}</h3>
-        <ul class="scores">${bilan.parCompetence.filter((c) => c.at === a.at).map((c) => `<li class="${faibles.includes(c) ? "faible" : ""}">
+      ${bilan.parActivite.filter((a) => complet || a.score !== null).map((a) => `<h3>${ACTIVITES[a.at] ?? `Activité ${a.at}`} · ${a.score === null ? "non couverte" : `${a.score} %`}</h3>
+        <ul class="scores">${bilan.parCompetence.filter((c) => c.at === a.at && (complet || c.score !== null)).map((c) => `<li class="${faibles.includes(c) ? "faible" : ""}">
           <span>CP ${c.cp} · ${echapper(c.nom)}</span><b>${c.score === null ? "non couverte" : `${c.score} %`}</b>${c.score === null ? "" : jauge(c.score)}</li>`).join("")}</ul>`).join("")}
     </section>
     ${faibles.length ? `<button class="bouton" data-cp="${faibles[0].cp}">${icone("cible")} Travailler la CP ${faibles[0].cp}</button>` : ""}

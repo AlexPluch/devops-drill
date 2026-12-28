@@ -35,11 +35,16 @@ CP | 11 | 3 | Échanger sur des réseaux professionnels, éventuellement en angl
 
 05 - Backend | * | 6
 
+06 - Bases de données | * | 6
+
 07 - Docker | * | 7
 
 # Haute disponibilité et répartition de charge : mise en production ; le reste : conteneurs.
 08 - Kubernetes | q:haute disponibilité|redondance|réplication|tolérance|répartition|load balancer|cluster de serveurs|cluster \(déf | 4
 08 - Kubernetes | * | 7
+
+# Agile : aucune compétence du titre ne la vise ; hors examen, sauf ce qui touche à la livraison.
+09 - Gestion de projet & Agile | > Le cycle DevOps$|> Relier le code aux tickets$ | 8
 
 10 - CI-CD | Hadolint | 7
 10 - CI-CD | Sécurité|\bSCA\b | 3

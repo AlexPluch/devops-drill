@@ -335,3 +335,28 @@ h2 + p.discret { margin: -12px 0 0; }
   font: inherit; font-weight: 800; color: var(--accent); background: var(--accent-fond); border: 0; border-radius: 99px;
 }
 .ecouter:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Bandeaux, recherche, trous, réglages ---------- */
+.bandeau {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px;
+  border-radius: 14px; background: var(--accent-fond); font-size: 0.95rem;
+}
+.bandeau.alerte { background: var(--moyen-fond); }
+.bandeau .lien-bouton { flex: none; font-weight: 800; min-height: 44px; }
+.titre-action { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.titre-action .lien-bouton { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 800; text-decoration: none; }
+.champ-recherche { font-family: var(--police); }
+.resultats { display: flex; flex-direction: column; gap: 10px; }
+.trou {
+  display: inline-block; min-width: 3.4em; padding: 0 0.6em; text-align: center; font-weight: 900; line-height: 1.4;
+  color: var(--accent); background: var(--accent-fond); border-bottom: 3px solid var(--accent); border-radius: 6px 6px 0 0;
+}
+.faibles { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.objectifs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.objectifs .bouton { padding: 10px 4px; font-weight: 600; }
+.objectifs [aria-pressed="true"] { border-color: var(--accent); background: var(--accent-fond); color: var(--accent); }
+/* Numéros des raccourcis clavier : seulement avec une souris, donc sur PC */
+@media (hover: hover) and (pointer: fine) {
+  .choix { counter-reset: touche; }
+  .choix .bouton::before { counter-increment: touche; content: counter(touche); color: var(--doux); font-weight: 800; margin-right: 10px; }
+}

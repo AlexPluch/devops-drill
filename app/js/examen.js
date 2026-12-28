@@ -10,6 +10,8 @@ import { melanger, sm2, NOTES, XP_BONNE, XP_RATEE } from "./moteur.js";
 
 export const NB_QUESTIONS = 20;
 export const DUREE_MS = 30 * 60 * 1000;
+// Entretien éclair : pour s'entraîner à l'oral un jour sans 30 minutes devant soi.
+export const ECLAIR = { nb: 5, duree: 8 * 60 * 1000, projets: 3 };
 export const MODULE_PROJET = "14 - Mon projet"; // les questions du jury sur mon projet
 export const NOTES_EXAMEN = { rate: 0, partiel: 0.5, reussi: 1 };
 
@@ -18,10 +20,11 @@ export const NOTES_EXAMEN = { rate: 0, partiel: 0.5, reussi: 1 };
 // nb questions. Un tirage au hasard sur toutes les cartes donnerait surtout du CI-CD et de l'AWS.
 // Dans une compétence, les cartes absentes de « recentes » passent d'abord, puis celles posées
 // il y a le plus longtemps. recentes : identifiants déjà posés, du plus ancien au plus récent.
-// Au premier tour, chaque compétence pose une question sur mon projet s'il y en a une : le vrai
+// Au premier tour, chaque compétence pose une question sur mon projet s'il y en a une (« projets »
+// au plus) : le vrai
 // jury part du projet, et ces cartes seraient sinon noyées dans les autres.
 // Une compétence épuisée est sautée ; une carte sans compétence (cp null) n'est jamais tirée.
-export function tirerQuestions(cartes, { nb = NB_QUESTIONS, recentes = [], alea = Math.random } = {}) {
+export function tirerQuestions(cartes, { nb = NB_QUESTIONS, recentes = [], alea = Math.random, projets = Infinity } = {}) {
   const rang = new Map(recentes.map((id, i) => [id, i])); // dernier passage de chaque carte
   const parCp = new Map();
   for (const c of cartes) {
@@ -39,7 +42,10 @@ export function tirerQuestions(cartes, { nb = NB_QUESTIONS, recentes = [], alea 
     if (!restantes.length) break;
     for (const cp of melanger(restantes, alea).slice(0, nb - questions.length)) {
       const liste = parCp.get(cp);
-      const i = tour === 1 ? Math.max(0, liste.findIndex((c) => c.module === MODULE_PROJET)) : 0;
+      const duProjet = (c) => c.module === MODULE_PROJET;
+      const veut = tour === 1 && questions.length < projets;
+      // hors projet (entretien éclair), une question de cours si la compétence en a
+      const i = Math.max(0, liste.findIndex((c) => (tour === 1 ? duProjet(c) === veut : true)));
       questions.push({ id: liste.splice(i, 1)[0].id, cp, note: null });
     }
   }
@@ -111,7 +117,7 @@ export function faireBilan(examen, competences) {
 }
 
 // ---------- Historique ----------
-export const EXAMENS_GARDES = 50;
+export const EXAMENS_GARDES = 100;
 
 // Range un examen terminé dans la progression :
 //   - historique : questions et notes seulement, le bilan se recalcule avec faireBilan ;

@@ -42,3 +42,10 @@ test("leçon d'une compétence : cartes dues et nouvelles, sinon entraînement s
   const appris = prog({ a: etat(9, "2027-01-01"), b: etat(3, "2026-12-26") });
   assert.deepEqual(T.leconCompetence(cartes, appris, J, 1), { lecon: [cartes[1], cartes[0]], entrainement: true });
 });
+
+test("points faibles : ratées au moins deux fois et pas acquises, la plus ratée d'abord", () => {
+  const e = (echecs, intervalle) => ({ ...etat(intervalle, J), echecs });
+  const cartes = ["a", "b", "c", "d", "e"].map((id) => ({ id }));
+  const p = prog({ a: e(2, 1), b: e(1, 1), c: e(4, 1), d: e(5, 7) });
+  assert.deepEqual(T.pointsFaibles(cartes, p).map((c) => c.id), ["c", "a"]);
+});

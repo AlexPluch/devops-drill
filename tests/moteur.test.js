@@ -155,12 +155,18 @@ test("XP et objectif du jour, sans modifier la progression reçue", () => {
 test("stockage : aller-retour, données abîmées, import refusé", () => {
   const memoire = new Map();
   const st = { getItem: (k) => memoire.get(k) ?? null, setItem: (k, v) => memoire.set(k, v) };
-  assert.deepEqual(S.charger(st).cartes, {});
+  assert.equal(S.ouvrir(st).etat, "vide");
   const p = M.enregistrerReponse(M.progressionVide(), "a", 5, J);
   S.sauver(p, st);
-  assert.deepEqual(S.charger(st), p);
+  assert.deepEqual(S.ouvrir(st), { progression: p, etat: "ok" });
   memoire.set(S.CLE, "{pas du json");
-  assert.deepEqual(S.charger(st).cartes, {}, "repart de zéro sans planter");
+  assert.deepEqual(S.ouvrir(st), { progression: p, etat: "secours" }, "la copie de secours est restaurée");
+  assert.equal(memoire.get(S.CLE_ILLISIBLE), "{pas du json", "le texte abîmé est gardé");
+  memoire.delete(S.CLE);
+  assert.equal(S.ouvrir(st).etat, "secours", "clé effacée : la copie sert aussi");
+  memoire.set(S.CLE, "abîmé"); memoire.set(S.CLE_SECOURS, "abîmé aussi");
+  assert.equal(S.ouvrir(st).etat, "perdue");
+  assert.deepEqual(S.ouvrir(st).progression.cartes, {}, "repart de zéro sans planter");
   assert.ok(S.importer("nimporte quoi").erreur);
   assert.match(S.importer(JSON.stringify({ version: 99 })).erreur, /version/);
   assert.deepEqual(S.importer(S.exporter(p)).progression, p);
@@ -194,4 +200,25 @@ test("QCM généré : aucun choix ne garde son point final", async () => {
   const r = fabriquerQcm(carte, [carte], () => 0.1);
   assert.ok(r.choix.every((c) => !c.endsWith(".")));
   assert.equal(r.choix[r.bonne], "Bonne réponse");
+});
+
+test("leçon du jour équilibrée : la compétence la moins vue d'abord, puis tour de rôle", () => {
+  const cartes = [1, 2, 3].flatMap((cp) => Array.from({ length: 10 }, (_, i) => ({ id: `${cp}-${i}`, cp, module: `m${cp}` })));
+  const vu = M.enregistrerReponse(M.progressionVide(), "1-0", 5, "2026-12-20");
+  const demain = { ...vu, cartes: { "1-0": { ...vu.cartes["1-0"], due: "2027-01-30" } } };
+  assert.deepEqual(M.composerLecon(cartes, demain, J, { equilibre: true }).map((c) => c.id), ["2-0", "3-0", "1-1", "2-1", "3-1", "1-2"]);
+  assert.deepEqual(M.composerLecon(cartes, demain, J).map((c) => c.id).slice(0, 2), ["1-1", "1-2"], "sans l'option : l'ordre des notes");
+});
+
+test("leçon équilibrée : modules d'une même compétence à tour de rôle, cartes sans compétence comprises", () => {
+  const cartes = [["a", 1, "m1"], ["b", 1, "m1"], ["c", 1, "m2"], ["d", null, "m9"]].map(([id, cp, module]) => ({ id, cp, module }));
+  assert.deepEqual(M.composerLecon(cartes, M.progressionVide(), J, { equilibre: true }).map((c) => c.id), ["a", "d", "c", "b"]);
+});
+
+test("rappel d'export : à partir de 30 cartes, puis tous les 14 jours", () => {
+  const p = { cartes: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i, {}])) };
+  assert.equal(S.rappelExport({ cartes: {} }, "2026-12-28", null), null);
+  assert.equal(S.rappelExport(p, "2026-12-28", null), "jamais");
+  assert.equal(S.rappelExport(p, "2026-12-28", "2026-12-15"), null);
+  assert.equal(S.rappelExport(p, "2026-12-28", "2026-12-14"), "ancien");
 });

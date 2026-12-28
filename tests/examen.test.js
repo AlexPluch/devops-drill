@@ -108,12 +108,12 @@ test("enregistrement : historique, carte ratée due demain, les autres inchangé
   assert.equal(X.enregistrerExamen(p, e, "2026-12-23", 9e9).examens[1].duree, 1800000); // app rouverte bien après
 });
 
-test("enregistrement : sans réponse rien n'est gardé, 50 examens au plus", () => {
+test("enregistrement : sans réponse rien n'est gardé, 100 examens au plus", () => {
   const vide = { debut: 0, fin: 1, questions: [{ id: "a", cp: 1, note: null }] };
   let p = M.progressionVide();
   assert.equal(X.enregistrerExamen(p, vide, "2026-12-23", 1), p);
   const e = { debut: 0, fin: 1, questions: [{ id: "a", cp: 1, note: reussi }] };
-  for (let i = 0; i < 55; i++) p = X.enregistrerExamen(p, e, "2026-12-23", 1);
+  for (let i = 0; i < 105; i++) p = X.enregistrerExamen(p, e, "2026-12-23", 1);
   assert.equal(p.examens.length, X.EXAMENS_GARDES);
 });
 
@@ -128,4 +128,13 @@ test("reprise : examen en cours gardé, abîmé ou effacé", () => {
   m.set(S.CLE_EXAMEN, "{abîmé");
   assert.equal(S.chargerExamenEnCours(st), null);
   assert.match(S.valider({ ...M.progressionVide(), examens: [{}] }), /examens/);
+});
+
+test("entretien éclair : 5 compétences différentes, 3 questions sur le projet au plus, 8 min", () => {
+  const cartes = [1, 2, 3, 4, 5, 6, 7].flatMap((cp) => [...lot(cp, 5).map((c) => ({ ...c, module: "cours" })),
+    { id: `p${cp}`, cp, module: X.MODULE_PROJET }]);
+  const e = X.creerExamen(cartes, 1000, { ...X.ECLAIR, alea: hasard(5) });
+  assert.equal(e.fin - e.debut, 8 * 60000);
+  assert.equal(new Set(e.questions.map((q) => q.cp)).size, 5);
+  assert.equal(e.questions.filter((q) => q.id.startsWith("p")).length, 3);
 });

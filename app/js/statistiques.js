@@ -61,11 +61,20 @@ export function moinsAvancee(liste) {
     .sort((x, y) => part(x, "acquises") - part(y, "acquises") || part(x, "vues") - part(y, "vues") || x.cp - y.cp)[0] ?? null;
 }
 
+// Cartes ratées au moins deux fois et pas encore bien acquises, la plus ratée d'abord.
+export function pointsFaibles(cartes, progression) {
+  const e = (c) => progression.cartes[c.id];
+  return cartes.filter((c) => e(c) && e(c).echecs >= 2 && e(c).intervalle < ACQUISE)
+    .sort((a, b) => e(b).echecs - e(a).echecs || e(a).ef - e(b).ef);
+}
+
+export const OBJECTIFS = [30, 50, 100, 150]; // XP par jour ; une bonne réponse en vaut 10
+
 // Leçon sur une compétence : ses cartes dues et nouvelles. S'il n'y en a pas, entraînement sur
 // les plus fragiles (intervalle le plus court), sans rien enregistrer.
 export function leconCompetence(cartes, progression, aujourdhui, cp) {
   const siennes = cartes.filter((c) => c.cp === cp);
-  const lecon = composerLecon(siennes, progression, aujourdhui);
+  const lecon = composerLecon(siennes, progression, aujourdhui, { equilibre: true });
   if (lecon.length) return { lecon, entrainement: false };
   const fragiles = [...siennes].sort((a, b) => progression.cartes[a.id].intervalle - progression.cartes[b.id].intervalle);
   return { lecon: fragiles.slice(0, TAILLE_LECON), entrainement: true };
